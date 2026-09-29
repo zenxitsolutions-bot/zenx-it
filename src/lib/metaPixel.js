@@ -3,9 +3,15 @@
 export function trackMetaEvent(event, target = globalThis.window) {
   if (!['PageView', 'Lead'].includes(event)) return;
   try {
-    target?.fbq?.('track', event);
+    if (typeof target?.fbq !== 'function') {
+      if (event === 'Lead') target?.console?.warn('[Meta Pixel] Enquiry saved, but fbq is unavailable; Lead was not called.');
+      return;
+    }
+    target.fbq('track', event);
+    // This confirms invocation, not delivery/acceptance by Meta. No enquiry data is logged.
+    if (event === 'Lead') target.console?.log('[Meta Pixel] Enquiry saved: fbq("track", "Lead") called (delivery not confirmed).');
   } catch {
-    // Advertising is best effort; the enquiry remains successful.
+    if (event === 'Lead') target?.console?.warn('[Meta Pixel] Enquiry saved, but Lead tracking threw an error.');
   }
 }
 

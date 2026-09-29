@@ -21,6 +21,20 @@ test('SPA page tracking skips initial render and repeated effects', () => {
   assert.deepEqual(calls, Array(3).fill(['track', 'PageView']));
 });
 
+test('Lead diagnostics distinguish invocation, unavailable pixel and thrown error', () => {
+  const logs = [];
+  const warnings = [];
+  const console = { log: message => logs.push(message), warn: message => warnings.push(message) };
+  trackMetaEvent('Lead', { console, fbq() {} });
+  trackMetaEvent('Lead', { console });
+  trackMetaEvent('Lead', { console, fbq() { throw new Error('blocked'); } });
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /delivery not confirmed/);
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /unavailable/);
+  assert.match(warnings[1], /threw an error/);
+});
+
 test('Lead is wired only after successful enquiry and before SPA navigation', () => {
   const source = readFileSync(new URL('../components/ContactForm.jsx', import.meta.url), 'utf8');
   assert.match(source, /await submitEnquiry\(enquiryPayload\(form\)\);\s*trackMetaEvent\('Lead'\);/);
