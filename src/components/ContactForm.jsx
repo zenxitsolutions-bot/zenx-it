@@ -3,6 +3,8 @@ import RPNInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { submitEnquiry, isAdminApiConfigured } from "../lib/adminApi";
 import { enquiryPayload, validateEnquiry } from "../lib/enquiryForm.js";
+import { trackMetaEvent } from "../lib/metaPixel.js";
+import { navigate } from "../lib/navigate.js";
 
 const LOOKING_FOR_OPTIONS = [
   "Website",
@@ -71,7 +73,9 @@ export default function ContactForm({ defaultService = "" }) {
     setSubmitting(true);
     try {
       await submitEnquiry(enquiryPayload(form));
-      window.location.assign("/thank-you");
+      trackMetaEvent('Lead');
+      // Keep the document alive so a queued pixel event can finish loading.
+      navigate("/thank-you");
     } catch (err) {
       setSubmitError(
         err?.message && !/failed to submit enquiry/i.test(err.message)

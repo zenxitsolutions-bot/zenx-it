@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { createMetaPageTracker } from "./lib/metaPixel.js";
 import Navbar from "./components/Navbar.jsx";
 import Hero from "./components/Hero.jsx";
 import Process from "./components/Process.jsx";
@@ -21,6 +22,11 @@ function isEnquiryPath(path) {
 
 export default function App() {
   const [{ path, search }, setLocation] = useState(currentLocation);
+  const trackPage = useRef(createMetaPageTracker(`${path}${search}`));
+
+  useEffect(() => {
+    trackPage.current(`${path}${search}`);
+  }, [path, search]);
 
   useEffect(() => {
     const onPop = () => setLocation(currentLocation());
