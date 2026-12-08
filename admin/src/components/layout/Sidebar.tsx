@@ -105,13 +105,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className={cn("flex items-center gap-2.5 px-5 py-5", collapsed && "lg:justify-center lg:px-0")}>
-          <img src="/logo-icon.png" alt="" className="h-8 w-auto shrink-0 object-contain" />
-          <span className={cn("font-display text-lg tracking-wide text-offwhite", collapsed && "lg:hidden")}>
-            ZENX<span className="text-brand2">.</span>
-          </span>
+        <div className={cn("relative flex items-center justify-center px-4 py-3", collapsed && "lg:px-2")}>
+          <img src="/zenx-green-logo.webp" alt="ZenX IT Solutions" width={112} height={112} className={cn("h-28 w-28 object-contain", collapsed && "lg:h-12 lg:w-12")} />
           <button
-            className="ml-auto text-sidebarText/70 transition hover:text-offwhite lg:hidden"
+            className="absolute right-4 top-4 text-sidebarText/70 transition hover:text-offwhite lg:hidden"
             onClick={onCloseMobile}
             aria-label="Close menu"
           >

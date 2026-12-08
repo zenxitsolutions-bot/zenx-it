@@ -18,3 +18,8 @@
 .scheduler-month-day .scheduler-event{width:100%;margin-bottom:4px}
 .scheduler-outside{opacity:.5}
 @media(max-width:700px){.scheduler-month{grid-template-columns:repeat(7,minmax(110px,1fr))}.scheduler-toolbar h2{order:-1;width:100%}.scheduler-caption span:last-child{display:none}}
+.scheduler-slot{position:absolute;left:0;right:0;height:40px;width:100%;cursor:pointer;background:transparent;border:0}
+.scheduler-slot:hover{background:#dcebdd80}
+.scheduler-slot:focus-visible{outline:2px solid #426052;outline-offset:-2px;background:#dcebdd80}
+.scheduler-block{display:block;z-index:1;overflow:hidden;width:100%;margin-bottom:3px;background:repeating-linear-gradient(135deg,#e3e7e8,#e3e7e8 7px,#d8dedf 7px,#d8dedf 9px);border-left:3px solid #88999b;border-radius:4px;padding:4px;text-align:left;font-size:11px;color:#34484b;cursor:pointer}
+.scheduler-event{z-index:2}

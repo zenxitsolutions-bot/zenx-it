@@ -13,7 +13,7 @@ export function FooterAccountMenu({ children, onSettings }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-52">
+      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-[200px] max-w-[calc(100vw-2rem)]">
         <DropdownMenuItem onSelect={onSettings}>My account</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={handleLogout}>Log out</DropdownMenuItem>

@@ -56,12 +56,13 @@ export const getAvailableSlots = asyncHandler(async (req, res) => {
     date: req.query.date,
     excludeCallId: req.query.excludeCallId,
     dateTimezone,
+    durationMinutes: req.query.durationMinutes,
   });
   res.json({ slots });
 });
 
 export const createCall = asyncHandler(async (req, res) => {
-  let { client, dietitian, scheduledAt, notes, reminderMinutesBefore } = req.body;
+  let { client, dietitian, scheduledAt, durationMinutes, notes, reminderMinutesBefore } = req.body;
 
   if (req.user.role === 'client') {
     const me = await findUserById(req.user.id);
@@ -87,7 +88,7 @@ export const createCall = asyncHandler(async (req, res) => {
   // Availability check, transaction handling, and the booking-email notification all live in
   // callService.js — the same function enquiry.controller.js's Follow-up flow calls, so a booking
   // can never skip the email just because it came from a different entry point.
-  const call = await bookCall({ client, dietitian, scheduledAt, notes, reminderMinutesBefore, force });
+  const call = await bookCall({ client, dietitian, scheduledAt, durationMinutes, notes, reminderMinutesBefore, force });
 
   res.status(201).json(toClientShape(call, ['googleEventId']));
 });
@@ -103,7 +104,7 @@ export const updateCall = asyncHandler(async (req, res) => {
   if (req.user.role === 'dietitian' && !isOwningDietitian) throw ApiError.forbidden();
 
   if (isOwningClient) {
-    const allowedKeys = new Set(['scheduledAt', 'status', 'reminderMinutesBefore']);
+    const allowedKeys = new Set(['scheduledAt', 'durationMinutes', 'status', 'reminderMinutesBefore']);
     if (Object.keys(req.body).some((key) => !allowedKeys.has(key))) {
       throw ApiError.forbidden('Clients may only reschedule or cancel a call');
     }

@@ -9,7 +9,7 @@ export const NAV_BY_ROLE = {
     { to: '/app/overview', label: 'Overview', icon: LayoutDashboard },
     { to: '/app/meals', label: "This week's meals", icon: Utensils },
     { to: '/app/progress', label: 'My progress', icon: LineChart },
-    { to: '/app/calls', label: 'Calls', icon: Phone },
+    { to: '/app/calls', label: 'Calendar', icon: CalendarRange },
     { to: '/app/messages', label: 'Messages', icon: MessageCircle },
     { to: '/app/reports', label: 'Reports', icon: FileText },
   ],

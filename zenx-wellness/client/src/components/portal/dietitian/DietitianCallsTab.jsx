@@ -85,7 +85,7 @@ export function DietitianCallsTab() {
         />
       ) : (
         <>
-          {view === 'calendar' ? <DietitianScheduler calls={scoped} onReschedule={(call) => setDialog({ mode: 'reschedule', call })} /> : <>
+          {view === 'calendar' ? <DietitianScheduler calls={scoped} canManage={canManage} onCreate={(scheduledAt) => setDialog({ mode: 'schedule', initialScheduledAt: scheduledAt })} onReschedule={(call) => setDialog({ mode: 'reschedule', call })} /> : <>
           <CallTabs value={tab} onChange={setTab} groups={groups} />
 
           <div className="mt-5 grid gap-3">
@@ -120,6 +120,7 @@ export function DietitianCallsTab() {
         onOpenChange={(open) => !open && setDialog(null)}
         mode={dialog?.mode}
         call={dialog?.call}
+        initialScheduledAt={dialog?.initialScheduledAt}
       />
     </div>
   );

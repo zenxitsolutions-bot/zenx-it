@@ -3,6 +3,7 @@ import { newId } from '../db/id.js';
 import { buildSetClause } from '../db/helpers.js';
 
 const CALL_COLUMNS = {
+  durationMinutes: 'duration_minutes',
   scheduledAt: 'scheduled_at',
   status: 'status',
   notes: 'notes',
@@ -32,6 +33,7 @@ function mapCall(row) {
     enquiry: row.enquiry_id,
     dietitian: row.dietitian_id,
     scheduledAt: row.scheduled_at,
+    durationMinutes: row.duration_minutes ?? 30,
     status: row.status,
     notes: row.notes,
     reminderMinutesBefore: row.reminder_minutes_before,
@@ -160,7 +162,7 @@ export async function markCallReminderSent(id) {
 // client XOR enquiry — enforced by the DB's CHECK constraint too, but validated here so a bad
 // caller gets a clear application-level error instead of a raw SQL constraint-violation message.
 export async function createCall(
-  { client = null, enquiry = null, dietitian, scheduledAt, notes = null, reminderMinutesBefore = null, consultationScheduleId = null },
+  { client = null, enquiry = null, dietitian, scheduledAt, durationMinutes = 30, notes = null, reminderMinutesBefore = null, consultationScheduleId = null },
   conn = pool
 ) {
   if (Boolean(client) === Boolean(enquiry)) {
@@ -169,9 +171,9 @@ export async function createCall(
   const id = newId();
   await conn.query(
     `INSERT INTO calls
-      (id, client_id, enquiry_id, dietitian_id, scheduled_at, notes, reminder_minutes_before, consultation_schedule_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, client, enquiry, dietitian, scheduledAt, notes, reminderMinutesBefore, consultationScheduleId]
+      (id, client_id, enquiry_id, dietitian_id, scheduled_at, notes, reminder_minutes_before, consultation_schedule_id, duration_minutes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, client, enquiry, dietitian, scheduledAt, notes, reminderMinutesBefore, consultationScheduleId, durationMinutes]
   );
   return findCallById(id, conn);
 }
@@ -198,7 +200,7 @@ export async function lockOverlappingCalls(dietitianId, rangeStart, rangeEnd, { 
   // idx_calls_dietitian index instead, which next-key-locks every row for this dietitian regardless
   // of scheduled_at (verified via EXPLAIN) — real contention between unrelated, non-overlapping
   // bookings for the same dietitian, not just a missed optimization.
-  let sql = `SELECT id, scheduled_at FROM calls USE INDEX (idx_calls_dietitian_scheduled)
+  let sql = `SELECT id, scheduled_at, duration_minutes FROM calls USE INDEX (idx_calls_dietitian_scheduled)
      WHERE dietitian_id = ? AND status = 'scheduled' AND scheduled_at > ? AND scheduled_at < ?`;
   if (excludeCallId) {
     sql += ' AND id != ?';
@@ -206,7 +208,7 @@ export async function lockOverlappingCalls(dietitianId, rangeStart, rangeEnd, { 
   }
   sql += ' FOR UPDATE';
   const [rows] = await conn.query(sql, params);
-  return rows.map((row) => ({ id: row.id, scheduledAt: row.scheduled_at }));
+  return rows.map((row) => ({ id: row.id, scheduledAt: row.scheduled_at, durationMinutes: row.duration_minutes ?? 30 }));
 }
 
 // Read-only sibling of lockOverlappingCalls — no FOR UPDATE, no transaction required — for
@@ -216,14 +218,14 @@ export async function lockOverlappingCalls(dietitianId, rangeStart, rangeEnd, { 
 // (surfaced as the existing 409 conflict on submit).
 export async function listScheduledCallsOnDate(dietitianId, dayStart, dayEnd, { excludeCallId } = {}, conn = pool) {
   const params = [dietitianId, dayStart, dayEnd];
-  let sql = `SELECT id, scheduled_at FROM calls
+  let sql = `SELECT id, scheduled_at, duration_minutes FROM calls
      WHERE dietitian_id = ? AND status = 'scheduled' AND scheduled_at >= ? AND scheduled_at < ?`;
   if (excludeCallId) {
     sql += ' AND id != ?';
     params.push(excludeCallId);
   }
   const [rows] = await conn.query(sql, params);
-  return rows.map((row) => ({ id: row.id, scheduledAt: row.scheduled_at }));
+  return rows.map((row) => ({ id: row.id, scheduledAt: row.scheduled_at, durationMinutes: row.duration_minutes ?? 30 }));
 }
 
 export async function updateCallById(id, patch, conn = pool) {

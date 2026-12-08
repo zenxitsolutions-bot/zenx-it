@@ -18,10 +18,10 @@ export function NotificationMenu({ sidebar = false }) {
   return (
         <DropdownMenu>
           <DropdownMenuTrigger
-            className={sidebar ? "relative flex min-h-11 w-full items-center gap-4 rounded-lg px-3 text-sm text-forest hover:bg-sidebar-hover" : "relative grid size-10 place-items-center rounded-full text-forest transition-colors hover:bg-cream"}
+            className={sidebar ? "relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-[13px] text-forest hover:bg-sidebar-hover" : "relative grid size-10 place-items-center rounded-full text-forest transition-colors hover:bg-cream"}
             aria-label="Notifications"
           >
-            {sidebar ? <><span className="size-5 overflow-hidden" aria-hidden="true"><img src="/images/leaf-notification.png" alt="" className="size-full scale-[2] object-contain" /></span><span>Notifications</span></> : <Bell className="size-4.5" aria-hidden="true" />}
+            {sidebar ? <><span className="size-4 shrink-0 overflow-hidden" aria-hidden="true"><img src="/images/leaf-notification.png" alt="" className="size-full scale-[2] object-contain" /></span><span>Notifications</span></> : <Bell className="size-4.5" aria-hidden="true" />}
             {hasUnread && (
               <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-negative ring-2 ring-white" aria-hidden="true" />
             )}

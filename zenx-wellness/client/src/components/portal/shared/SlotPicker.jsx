@@ -1,7 +1,5 @@
-import { Skeleton } from '@/components/ui/skeleton';
+import { EditableBookingSelect } from './EditableBookingSelect';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useAvailableSlots } from '@/hooks/useCalls';
 import { useViewerTimezone } from '@/hooks/useViewerTimezone';
 import { createCallSlotOptions } from '@/lib/callSlotLabels';
@@ -18,9 +16,9 @@ export { todayDateValue };
 // rescheduling so its current slot doesn't count against itself (server returns it as available).
 // The other participant's latest detected zone is only a preview: their device can change zones
 // after we last saw it. Booking always sends the unchanged UTC instant selected from the API.
-export function SlotPicker({ dietitianId, excludeCallId, date, onDateChange, value, onChange, otherPartyTimezone, otherPartyLabel }) {
+export function SlotPicker({ dietitianId, excludeCallId, date, onDateChange, value, onChange, otherPartyTimezone, otherPartyLabel, durationMinutes = 30 }) {
   const { timezone } = useViewerTimezone();
-  const { data, isLoading, isError } = useAvailableSlots({ dietitianId, date, excludeCallId, timezone });
+  const { data, isLoading, isError } = useAvailableSlots({ dietitianId, date, excludeCallId, timezone, durationMinutes });
   const slotOptions = createCallSlotOptions(data?.slots, timezone);
   // A future appointment can have a different GMT offset from today's (US daylight saving).
   // Before selecting a slot, use midday on the chosen date rather than the current date.
@@ -42,45 +40,13 @@ export function SlotPicker({ dietitianId, excludeCallId, date, onDateChange, val
         Your local time · {timezone} ({timezoneOffsetLabel(timezone, offsetDate)}). Converted automatically.
       </p>
 
-      {isLoading ? (
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-7 w-16" />
-          <Skeleton className="h-7 w-16" />
-          <Skeleton className="h-7 w-16" />
-        </div>
-      ) : isError ? (
-        <p className="text-sm text-destructive">Couldn't load available times — please try again.</p>
-      ) : !dietitianId ? (
-        // useAvailableSlots' query is disabled (enabled: Boolean(dietitianId && date)) whenever
-        // dietitianId is missing — `data` then stays undefined forever, `isLoading`/`isError` both
-        // stay false, and `data.slots` below would throw. A caller can end up here (e.g. a call
-        // whose dietitian somehow can't be resolved) — surface it instead of crashing the dialog
-        // silently, which is exactly the "dead button" failure mode this was auditing for.
-        <p className="text-sm text-destructive">Couldn't determine who this call is with — please try again.</p>
-      ) : !data?.slots?.length ? (
-        <EmptyState title="No available times" description="Try a different date." />
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {slotOptions.map(({ value: slot, label }) => (
-              <Button
-                key={slot}
-                type="button"
-                size="sm"
-                variant={slot === value ? 'default' : 'outline'}
-                onClick={() => onChange(slot)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {value && otherPartyTimezone && otherPartyTimezone !== timezone && (
-            <p className="rounded-lg bg-sage/30 px-2.5 py-1.5 text-xs text-forest">
-              {otherPartyLabel ?? 'Other participant'} time (last-known timezone): <strong>{formatInZone(value, otherPartyTimezone)}</strong> ({otherPartyTimezone}, {timezoneOffsetLabel(otherPartyTimezone, new Date(value))})
-            </p>
-          )}
-        </>
-      )}
+      <label className="text-sm font-medium" htmlFor="call-time">Start time</label>
+      <EditableBookingSelect id="call-time" label="Start time" value={value || ''} options={value && !slotOptions.some((option) => option.value === value) ? [...slotOptions, {value, label:formatInZone(value,timezone)}] : slotOptions} placeholder={isLoading ? 'Loading available times...' : 'Choose an available time'} onChange={onChange} inputProps={{type:'time',step:60,value:value ? new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value)) : '',onChange:(event)=>onChange(event.target.value && date ? zonedTimeToUtcIso(date+'T'+event.target.value,timezone) : '')}} />
+      <p className="text-xs text-muted-foreground">Double-click to enter time manually. Press F2 with a keyboard.</p>
+      {isError && <p role="alert" className="text-sm text-destructive">Could not load available times. Please try another date or retry.</p>}
+      {!isLoading && !isError && dietitianId && !slotOptions.length && <p className="text-sm text-muted-foreground">No available times for this date and duration. Choose another date or duration.</p>}
+      {!dietitianId && <p className="text-sm text-destructive">No dietitian is available for this booking.</p>}
+      {value && otherPartyTimezone && otherPartyTimezone !== timezone && <p className="rounded-lg bg-sage/30 px-2.5 py-1.5 text-xs text-forest">{otherPartyLabel ?? 'Other participant'} time: <strong>{formatInZone(value, otherPartyTimezone)}</strong> ({otherPartyTimezone}, {timezoneOffsetLabel(otherPartyTimezone, new Date(value))})</p>}
     </div>
   );
 }

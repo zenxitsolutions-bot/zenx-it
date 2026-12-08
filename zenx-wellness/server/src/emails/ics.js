@@ -42,7 +42,7 @@ function buildCalendar({ method, status, callId, sequence, summary, description,
 }
 
 function deriveEnd(params) {
-  return params.end ?? new Date(new Date(params.start).getTime() + CALL_DURATION_MINUTES * 60_000);
+  return params.end ?? new Date(new Date(params.start).getTime() + (params.durationMinutes ?? CALL_DURATION_MINUTES) * 60_000);
 }
 
 // Booking AND reschedule both use METHOD:REQUEST — a reschedule is just a new REQUEST for the same

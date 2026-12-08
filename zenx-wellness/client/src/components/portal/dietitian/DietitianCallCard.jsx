@@ -68,7 +68,13 @@ export function DietitianCallCard({ call, onReschedule, showAssignee = false }) 
 
       {call.notes && <p className="mt-2 text-sm text-forest">{call.notes}</p>}
 
-      <JoinMeetingButton call={call} className="mt-4" />
+      <JoinMeetingButton call={call} label="Attend call" className="mt-4" />
+      <p className="mt-2 text-xs text-muted-foreground">Duration: {call.durationMinutes ?? 30} minutes</p>
+      {isScheduled && !call.meetingUrl && (
+        <p className="mt-4 rounded-lg bg-sage/20 px-3 py-2 text-sm text-muted-foreground">
+          No video meeting link is attached to this appointment yet.
+        </p>
+      )}
 
       {isScheduled && canManage && (
         <div className="mt-4 flex items-center gap-4">

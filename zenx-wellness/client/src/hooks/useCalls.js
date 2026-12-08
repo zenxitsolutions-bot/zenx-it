@@ -34,10 +34,10 @@ export function useUpdateCall() {
 // dietitianId: whose availability to query. excludeCallId: pass the call's own id when
 // rescheduling so its current slot doesn't count against itself (see
 // server/src/services/availabilityGuard.js#getAvailableSlotsForDay).
-export function useAvailableSlots({ dietitianId, date, excludeCallId, timezone }) {
+export function useAvailableSlots({ dietitianId, date, excludeCallId, timezone, durationMinutes = 30 }) {
   return useQuery({
-    queryKey: ['calls', 'available-slots', dietitianId, date, excludeCallId ?? null, timezone ?? null],
-    queryFn: () => getAvailableSlotsRequest({ date, dietitian: dietitianId, excludeCallId, timezone }),
-    enabled: Boolean(dietitianId && date),
+    queryKey: ['calls', 'available-slots', dietitianId, date, excludeCallId ?? null, timezone ?? null, durationMinutes],
+    queryFn: () => getAvailableSlotsRequest({ date, dietitian: dietitianId, excludeCallId, timezone, durationMinutes }),
+    enabled: Boolean(dietitianId && date && Number.isInteger(Number(durationMinutes)) && durationMinutes >= 1 && durationMinutes <= 1440),
   });
 }

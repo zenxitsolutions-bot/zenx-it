@@ -23,6 +23,7 @@ export async function bookCall({
   enquiry = null,
   dietitian,
   scheduledAt,
+  durationMinutes = 30,
   notes = null,
   reminderMinutesBefore = DEFAULT_REMINDER_MINUTES_BEFORE,
   consultationScheduleId = null,
@@ -35,11 +36,11 @@ export async function bookCall({
   // email every future join link the moment the series is generated.
   inviteAttendee = true,
 }) {
-  const payload = { client, enquiry, dietitian, scheduledAt, notes, reminderMinutesBefore, consultationScheduleId };
+  const payload = { client, enquiry, dietitian, scheduledAt, durationMinutes, notes, reminderMinutesBefore, consultationScheduleId };
   const call = force
     ? await createCallRecord(payload)
     : await withTransaction(async (conn) => {
-        await assertSlotAvailable({ dietitianId: dietitian, scheduledAt }, conn);
+        await assertSlotAvailable({ dietitianId: dietitian, scheduledAt, durationMinutes }, conn);
         return createCallRecord(payload, conn);
       });
 
@@ -61,7 +62,7 @@ export async function applyCallUpdate(callId, existingCall, patch, { force = fal
   const dietitianId = existingCall.dietitian?._id ?? existingCall.dietitian;
 
   const isReschedule = Boolean(
-    patch.scheduledAt && new Date(patch.scheduledAt).getTime() !== new Date(existingCall.scheduledAt).getTime()
+    (patch.scheduledAt && new Date(patch.scheduledAt).getTime() !== new Date(existingCall.scheduledAt).getTime()) || (patch.durationMinutes !== undefined && patch.durationMinutes !== existingCall.durationMinutes)
   );
   const isCancellation = patch.status === 'cancelled' && existingCall.status !== 'cancelled';
 
@@ -79,9 +80,9 @@ export async function applyCallUpdate(callId, existingCall, patch, { force = fal
   }
 
   const updated =
-    patch.scheduledAt && !force
+    (patch.scheduledAt || patch.durationMinutes !== undefined) && !force
       ? await withTransaction(async (conn) => {
-          await assertSlotAvailable({ dietitianId, scheduledAt: patch.scheduledAt, excludeCallId: callId }, conn);
+          await assertSlotAvailable({ dietitianId, scheduledAt: patch.scheduledAt ?? existingCall.scheduledAt, durationMinutes: patch.durationMinutes ?? existingCall.durationMinutes ?? 30, excludeCallId: callId }, conn);
           return updateCallById(callId, finalPatch, conn);
         })
       : await updateCallById(callId, finalPatch);

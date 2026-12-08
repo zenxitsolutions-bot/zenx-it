@@ -8,10 +8,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex items-center justify-center gap-3">
-          <img src="/logo-icon.png" alt="" className="h-10 w-auto object-contain" />
-          <span className="font-display text-2xl tracking-wide text-offwhite">
-            ZENX<span className="text-lime">.</span>
-          </span>
+          <img src="/zenx-green-logo.webp" alt="ZenX IT Solutions" width={160} height={160} className="h-40 w-40 object-contain" />
         </div>
         <div className="rounded-xl2 border border-border bg-panel/80 p-8 shadow-panel backdrop-blur">
           {children}

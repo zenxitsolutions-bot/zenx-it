@@ -32,14 +32,14 @@ export function Sidebar({ onNavigate }) {
   const { data: company } = useMyCompany();
 
   return (
-    <div className="wellness-sidebar flex h-full flex-col overflow-hidden border-r border-sidebar-line bg-sidebar-bg p-5 text-sidebar-text">
-      <div className="mb-4 flex flex-col items-center text-center">
+    <div className="wellness-sidebar flex h-full flex-col overflow-hidden border-r border-sidebar-line bg-sidebar-bg px-3 py-3 text-sidebar-text">
+      <div className="mb-3 flex flex-col items-center text-center">
         <Link to="/" className="flex w-full flex-col items-center font-display tracking-wide text-forest">
           {company?.logoUrl ? (
             <img
               src={company.logoUrl}
               alt={company?.name || "Home"}
-              className="h-24 w-full max-w-[160px] object-contain"
+              className="h-16 w-full max-w-[140px] object-contain"
             />
           ) : (
             <span className="text-base font-semibold leading-snug text-forest">
@@ -61,14 +61,14 @@ export function Sidebar({ onNavigate }) {
         )}
       </div>
 
-      <nav className="grid min-h-0 flex-1 auto-rows-max gap-1 overflow-y-auto">
+      <nav className="grid min-h-0 flex-1 auto-rows-max gap-0.5 overflow-y-auto">
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={`/${user.companySlug}${to}`}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition duration-150 ${
+              `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
                 isActive
                   ? 'bg-sidebar-hover text-forest shadow-none'
                   : 'text-sidebar-text hover:bg-sidebar-hover hover:text-forest'
@@ -77,7 +77,7 @@ export function Sidebar({ onNavigate }) {
           >
             {({ isActive }) => (
               <>
-                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{label}</span>
                 {to === '/app/messages' && (user.role === 'admin' ? supportUnreadCount : unreadCount) > 0 && (
                   <span

@@ -100,6 +100,7 @@ Join: ${call.meetingUrl}`
       : `Your call with ${dietitian.name} via ${companyName}.`,
     url: joinUrl,
     start: call.scheduledAt,
+    durationMinutes: call.durationMinutes ?? 30,
     organizer: { name: dietitian.name, email: dietitian.email },
   };
 

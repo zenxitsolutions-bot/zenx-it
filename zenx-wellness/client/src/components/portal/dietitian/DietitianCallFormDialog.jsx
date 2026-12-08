@@ -1,3 +1,4 @@
+import { CallDurationField } from '@/components/portal/shared/CallDurationField';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,7 +27,7 @@ const scheduleSchema = z.object({
 const rescheduleSchema = z.object({ scheduledAt: z.string().min(1, 'Choose an available time') });
 
 // mode: 'schedule' (new call, pick a client) | 'reschedule' (change scheduledAt on an existing one)
-export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
+export function DietitianCallFormDialog({ open, onOpenChange, mode, call, initialScheduledAt }) {
   const isReschedule = mode === 'reschedule';
   const { user } = useAuth();
   const { timezone } = useViewerTimezone();
@@ -34,6 +35,7 @@ export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
   const createCall = useCreateCall();
   const updateCall = useUpdateCall();
   const isPending = isReschedule ? updateCall.isPending : createCall.isPending;
+  const [durationMinutes, setDurationMinutes] = useState(30);
   const [date, setDate] = useState(() => todayDateValue(timezone));
 
   const form = useForm({
@@ -48,15 +50,18 @@ export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
 
   useEffect(() => {
     if (!open) return;
-    const scheduledAt = isReschedule && call ? call.scheduledAt : '';
+    setDurationMinutes(isReschedule ? call?.durationMinutes ?? 30 : 30);
+    const scheduledAt = isReschedule && call ? call.scheduledAt : initialScheduledAt || '';
     form.reset({ client: '', scheduledAt, notes: '', reminderMinutesBefore: DEFAULT_CALL_REMINDER_VALUE });
     setDate(scheduledAt ? zonedCalendarDate(scheduledAt, timezone) : todayDateValue(timezone));
-  }, [open, isReschedule, call, form, timezone]);
+  }, [open, isReschedule, call, initialScheduledAt, form, timezone]);
 
   function onSubmit(values) {
+    const duration = Number(durationMinutes);
+    if (!Number.isInteger(duration) || duration < 1 || duration > 1440) { toast.error('Enter a duration between 1 and 1440 minutes.'); return; }
     if (isReschedule) {
       updateCall.mutate(
-        { callId: call._id, scheduledAt: values.scheduledAt },
+        { callId: call._id, durationMinutes: duration, scheduledAt: values.scheduledAt },
         {
           onSuccess: () => {
             toast.success('Call rescheduled.');
@@ -72,7 +77,7 @@ export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
     createCall.mutate(
       {
         client: values.client,
-        scheduledAt: values.scheduledAt,
+        durationMinutes: duration, scheduledAt: values.scheduledAt,
         notes: values.notes || undefined,
         reminderMinutesBefore: reminderValueToMinutes(values.reminderMinutesBefore),
       },
@@ -98,6 +103,7 @@ export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+            <CallDurationField key={String(open)+mode+(call?._id ?? "")} value={durationMinutes} onChange={setDurationMinutes} />
             {!isReschedule && <ClientField control={form.control} clients={clientsQuery.data} />}
             <FormField
               control={form.control}
@@ -107,6 +113,7 @@ export function DietitianCallFormDialog({ open, onOpenChange, mode, call }) {
                   <FormLabel>Date &amp; time</FormLabel>
                   <FormControl>
                     <SlotPicker
+                      durationMinutes={Number(durationMinutes)}
                       dietitianId={user._id}
                       excludeCallId={isReschedule ? call?._id : undefined}
                       date={date}

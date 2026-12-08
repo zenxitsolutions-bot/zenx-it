@@ -25,15 +25,18 @@ export function useSaveWeeklyHours(dietitianId) {
   });
 }
 
-export function useAvailabilityExceptions() {
-  return useQuery({ queryKey: ['availability', 'exceptions'], queryFn: listAvailabilityExceptionsRequest });
+export function useAvailabilityExceptions(enabled = true) {
+  return useQuery({ queryKey: ['availability', 'exceptions'], queryFn: listAvailabilityExceptionsRequest, enabled });
 }
 
 export function useCreateAvailabilityException() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createAvailabilityExceptionRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['availability', 'exceptions'] }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['availability', 'exceptions'] }),
+      queryClient.invalidateQueries({ queryKey: ['calls', 'available-slots'] }),
+    ]),
   });
 }
 
@@ -41,6 +44,9 @@ export function useDeleteAvailabilityException() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteAvailabilityExceptionRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['availability', 'exceptions'] }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['availability', 'exceptions'] }),
+      queryClient.invalidateQueries({ queryKey: ['calls', 'available-slots'] }),
+    ]),
   });
 }

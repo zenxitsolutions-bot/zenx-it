@@ -333,6 +333,7 @@ CREATE TABLE IF NOT EXISTS consultation_schedule_gaps (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS calls (
+  duration_minutes INT NOT NULL DEFAULT 30,
   id VARCHAR(36) PRIMARY KEY,
   -- Exactly one of client_id/enquiry_id is ever set (see chk_calls_client_xor_enquiry below) — a
   -- call is either with a real client account or, before conversion, with a lead that only exists

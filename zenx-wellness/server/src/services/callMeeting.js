@@ -36,7 +36,7 @@ const JITSI = 'jitsi';
 
 const idOf = (value) => (value && typeof value === 'object' ? value._id ?? value.id : value) ?? null;
 
-const endOf = (scheduledAt) => new Date(new Date(scheduledAt).getTime() + CALL_DURATION_MINUTES * 60_000);
+const endOf = (call) => new Date(new Date(call.scheduledAt).getTime() + (call.durationMinutes ?? CALL_DURATION_MINUTES) * 60_000);
 
 // A call is with either a client account or a not-yet-converted enquiry (chk_calls_client_xor_enquiry),
 // so the attendee has to be resolved from whichever one is set.
@@ -89,7 +89,7 @@ export async function attachMeetingToCall(call, { inviteAttendee = true } = {}) 
           .join('')
           .trim(),
         startsAt: call.scheduledAt,
-        endsAt: endOf(call.scheduledAt),
+        endsAt: endOf(call),
         attendeeEmails,
         meetingUrl,
       });
@@ -113,7 +113,7 @@ export async function attachMeetingToCall(call, { inviteAttendee = true } = {}) 
         .join('')
         .trim(),
       startsAt: call.scheduledAt,
-      endsAt: endOf(call.scheduledAt),
+      endsAt: endOf(call),
       // The dietitian is the organiser (it is their calendar), so only the other party is invited.
       attendeeEmails,
     });
@@ -152,7 +152,7 @@ export async function moveMeetingForCall(call, existingCall) {
           dietitianId: jitsiDietitianId,
           eventId: jitsiEventId,
           startsAt: call.scheduledAt,
-          endsAt: endOf(call.scheduledAt),
+          endsAt: endOf(call),
         });
       }
       return call;
@@ -164,7 +164,7 @@ export async function moveMeetingForCall(call, existingCall) {
 
     if (!eventId) return attachMeetingToCall(call);
 
-    await updateMeetingTime({ dietitianId, eventId, startsAt: call.scheduledAt, endsAt: endOf(call.scheduledAt) });
+    await updateMeetingTime({ dietitianId, eventId, startsAt: call.scheduledAt, endsAt: endOf(call) });
     return call;
   } catch (err) {
     console.error('[callMeeting] moveMeetingForCall failed', safeErrorMeta(err));

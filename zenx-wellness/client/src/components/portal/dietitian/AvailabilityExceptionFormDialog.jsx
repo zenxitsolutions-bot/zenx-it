@@ -12,6 +12,7 @@ import { useCreateAvailabilityException } from '@/hooks/useAvailability';
 import { useViewerTimezone } from '@/hooks/useViewerTimezone';
 import { EXCEPTION_KIND_OPTIONS } from '@/lib/availability';
 import { zonedTimeToUtcIso } from '@/lib/timezone';
+import { formatInTimeZone } from 'date-fns-tz';
 
 // One start/end range picker covers a single-date block, a same-day time block (lunch), and a
 // multi-day holiday alike — matching the unified backend shape (dietitian_availability_exceptions).
@@ -29,14 +30,18 @@ const exceptionSchema = z
 
 const defaultValues = { kind: 'closed', startAt: '', endAt: '', note: '' };
 
-export function AvailabilityExceptionFormDialog({ open, onOpenChange }) {
+export function AvailabilityExceptionFormDialog({ open, onOpenChange, initialRange }) {
   const { scheduleTimezone: timezone } = useViewerTimezone();
   const createException = useCreateAvailabilityException();
   const form = useForm({ resolver: zodResolver(exceptionSchema), defaultValues });
 
   useEffect(() => {
-    if (open) form.reset(defaultValues);
-  }, [open, form]);
+    if (open) form.reset(initialRange ? {
+      ...defaultValues,
+      startAt: formatInTimeZone(initialRange.startAt, timezone, "yyyy-MM-dd'T'HH:mm"),
+      endAt: formatInTimeZone(initialRange.endAt, timezone, "yyyy-MM-dd'T'HH:mm"),
+    } : defaultValues);
+  }, [open, form, initialRange, timezone]);
 
   function onSubmit(values) {
     createException.mutate(
@@ -64,6 +69,7 @@ export function AvailabilityExceptionFormDialog({ open, onOpenChange }) {
           <DialogDescription>
             Use "Blocked" for a day off, a break, or a holiday — "Extra hours" to open up a normally closed time. Times
             are in your schedule timezone ({timezone}).
+            Existing appointments are kept; reschedule or cancel them separately.
           </DialogDescription>
         </DialogHeader>
 

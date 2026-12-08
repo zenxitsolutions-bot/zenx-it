@@ -12,7 +12,7 @@
 // commits (frees the slot as taken) or rolls back (frees it as still open). This only works because
 // the caller (call.controller.js) wraps the whole check-then-insert sequence in one
 // `withTransaction(...)` and passes that same `conn` through here.
-import { CALL_DURATION_MINUTES, calendarDayRange, checkAvailability, listAvailableSlots } from './availability.js';
+import { MAX_CALL_DURATION_MINUTES, CALL_DURATION_MINUTES, calendarDayRange, checkAvailability, listAvailableSlots } from './availability.js';
 import { listWeeklyHours } from '../models/DietitianWeeklyHours.js';
 import { listExceptionsOverlapping } from '../models/AvailabilityException.js';
 import { lockOverlappingCalls, listScheduledCallsOnDate } from '../models/Call.js';
@@ -32,13 +32,13 @@ async function getDietitianTimezone(dietitianId, conn) {
 
 // Must be called with the transaction connection that will also perform the insert/update — see
 // the module comment above for why.
-export async function assertSlotAvailable({ dietitianId, scheduledAt, excludeCallId }, conn) {
+export async function assertSlotAvailable({ dietitianId, scheduledAt, excludeCallId, durationMinutes = CALL_DURATION_MINUTES }, conn) {
   const start = new Date(scheduledAt);
-  const end = new Date(start.getTime() + CALL_DURATION_MINUTES * 60_000);
+  const end = new Date(start.getTime() + durationMinutes * 60_000);
   // Any existing call that could overlap [start, end) must itself start within
   // (start - duration, start + duration) — that's the range we both fetch and lock.
-  const rangeStart = new Date(start.getTime() - CALL_DURATION_MINUTES * 60_000);
-  const rangeEnd = new Date(start.getTime() + CALL_DURATION_MINUTES * 60_000);
+  const rangeStart = new Date(start.getTime() - MAX_CALL_DURATION_MINUTES * 60_000);
+  const rangeEnd = end;
 
   // Sequential, not Promise.all: these queries share one connection (it must be the transaction's
   // own connection, see above), and every other multi-query model in this codebase (e.g. Plan.js)
@@ -53,7 +53,7 @@ export async function assertSlotAvailable({ dietitianId, scheduledAt, excludeCal
     exceptions,
     existingCalls,
     requestedStart: start,
-    durationMinutes: CALL_DURATION_MINUTES,
+    durationMinutes,
     timezone,
   });
 
@@ -64,7 +64,7 @@ export async function assertSlotAvailable({ dietitianId, scheduledAt, excludeCal
 // module comment on Call.js#listScheduledCallsOnDate for why that's fine here). date: 'YYYY-MM-DD'
 // in `dateTimezone` (the viewer's zone). When omitted, dateTimezone falls back to the dietitian's
 // zone so older callers keep dietitian-local days.
-export async function getAvailableSlotsForDay({ dietitianId, date, excludeCallId, dateTimezone }, conn = pool) {
+export async function getAvailableSlotsForDay({ dietitianId, date, excludeCallId, dateTimezone, durationMinutes = CALL_DURATION_MINUTES }, conn = pool) {
   const timezone = await getDietitianTimezone(dietitianId, conn);
   const dayZone = dateTimezone || timezone;
   const { dayStart, dayEnd } = calendarDayRange(date, dayZone);
@@ -72,11 +72,11 @@ export async function getAvailableSlotsForDay({ dietitianId, date, excludeCallId
   // viewer's midnight (and so overlaps this day's first candidate slot) or just after their day
   // ends isn't missed — listAvailableSlots's per-candidate overlap check still only counts a call
   // that actually overlaps a given candidate, so the extra rows are harmless.
-  const fetchStart = new Date(dayStart.getTime() - CALL_DURATION_MINUTES * 60_000);
-  const fetchEnd = new Date(dayEnd.getTime() + CALL_DURATION_MINUTES * 60_000);
+  const fetchStart = new Date(dayStart.getTime() - MAX_CALL_DURATION_MINUTES * 60_000);
+  const fetchEnd = new Date(dayEnd.getTime() + durationMinutes * 60_000);
 
   const workingHours = await listWeeklyHours(dietitianId, conn);
-  const exceptions = await listExceptionsOverlapping(dietitianId, dayStart, dayEnd, conn);
+  const exceptions = await listExceptionsOverlapping(dietitianId, dayStart, new Date(dayEnd.getTime() + durationMinutes * 60000), conn);
   const existingCalls = await listScheduledCallsOnDate(dietitianId, fetchStart, fetchEnd, { excludeCallId }, conn);
 
   return listAvailableSlots({
@@ -84,7 +84,7 @@ export async function getAvailableSlotsForDay({ dietitianId, date, excludeCallId
     exceptions,
     existingCalls,
     date,
-    durationMinutes: CALL_DURATION_MINUTES,
+    durationMinutes,
     timezone,
     dateTimezone: dayZone,
   });

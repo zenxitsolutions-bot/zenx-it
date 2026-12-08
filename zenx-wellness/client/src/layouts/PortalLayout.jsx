@@ -32,7 +32,7 @@ export function PortalLayout() {
 
   return (
     <PresenceProvider>
-      <div className="wellness-portal grid min-h-screen bg-background min-[1050px]:grid-cols-[264px_1fr]">
+      <div className="wellness-portal grid min-h-screen bg-background min-[1050px]:grid-cols-[224px_minmax(0,1fr)]">
         <PortalLive />
         {/* sticky + h-screen pins the rail while the page scrolls. Without it the aside is an
             ordinary grid item as tall as the whole page, so the nav scrolled out of view with the
@@ -59,7 +59,7 @@ export function PortalLayout() {
         </div>
 
         <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-          <SheetContent side="left" showCloseButton={false} className="w-72 border-r border-sidebar-line bg-sidebar-bg p-0">
+          <SheetContent side="left" showCloseButton={false} className="w-64 border-r border-sidebar-line bg-sidebar-bg p-0">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <Sidebar onNavigate={() => setMobileNavOpen(false)} />
           </SheetContent>

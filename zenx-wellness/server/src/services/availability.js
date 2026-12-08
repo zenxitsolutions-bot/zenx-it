@@ -18,6 +18,7 @@
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
 
 export const CALL_DURATION_MINUTES = 30;
+export const MAX_CALL_DURATION_MINUTES = 1440;
 
 function toDate(value) {
   return value instanceof Date ? value : new Date(value);
@@ -102,7 +103,7 @@ export function checkAvailability({
   // exactly when the other starts) allowed, not a conflict.
   const conflictingCall = existingCalls.find((call) => {
     const callStart = toDate(call.scheduledAt);
-    const callEnd = new Date(callStart.getTime() + durationMinutes * 60_000);
+    const callEnd = new Date(callStart.getTime() + (call.durationMinutes ?? CALL_DURATION_MINUTES) * 60_000);
     return rangesOverlap(start, end, callStart, callEnd);
   });
   if (conflictingCall) {
@@ -146,10 +147,11 @@ export function listAvailableSlots({
   dateTimezone,
 }) {
   const { dayStart, dayEnd } = calendarDayRange(date, dateTimezone || timezone);
-  const stepMs = durationMinutes * 60_000;
+  const stepMs = 15 * 60_000;
+  const durationMs = durationMinutes * 60_000;
 
   const slots = [];
-  for (let t = dayStart.getTime(); t + stepMs <= dayEnd.getTime(); t += stepMs) {
+  for (let t = dayStart.getTime(); t + durationMs <= dayEnd.getTime(); t += stepMs) {
     const candidate = new Date(t);
     const result = checkAvailability({ workingHours, exceptions, existingCalls, requestedStart: candidate, durationMinutes, timezone });
     if (result.ok) slots.push(candidate.toISOString());

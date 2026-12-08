@@ -7,6 +7,7 @@ const reminderMinutesBefore = z.coerce.number().int().min(0).max(10080).nullable
 // server/src/services/availabilityGuard.js) for a genuine exception, e.g. an emergency call
 // outside hours. call.controller.js only honors this for a dietitian/admin caller — a client can
 // never force, regardless of what they send here.
+const durationMinutes = z.coerce.number().int().min(1).max(1440).optional();
 const force = z.boolean().optional();
 
 export const createCallSchema = z.object({
@@ -14,6 +15,7 @@ export const createCallSchema = z.object({
   // assignedDietitian. A dietitian/admin booking on someone's behalf must supply both.
   client: z.string().min(1).optional(),
   dietitian: z.string().min(1).optional(),
+  durationMinutes,
   scheduledAt: z.coerce.date(),
   notes: z.string().optional(),
   reminderMinutesBefore,
@@ -21,6 +23,7 @@ export const createCallSchema = z.object({
 });
 
 export const updateCallSchema = z.object({
+  durationMinutes,
   scheduledAt: z.coerce.date().optional(),
   status: z.enum(['scheduled', 'completed', 'cancelled']).optional(),
   notes: z.string().optional(),
@@ -35,5 +38,6 @@ export const availableSlotsQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD'),
   dietitian: z.string().min(1).optional(),
   excludeCallId: z.string().min(1).optional(),
+  durationMinutes,
   timezone: z.string().min(1).max(64).optional(),
 });

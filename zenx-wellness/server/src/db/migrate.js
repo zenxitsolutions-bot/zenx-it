@@ -12,6 +12,7 @@ const schemaPath = join(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
 // Each is applied individually and a "duplicate column"/"already exists" error is swallowed (see
 // the catch below), so re-running this script stays a no-op once a change is already there.
 const ALTERS = [
+  'ALTER TABLE calls ADD COLUMN duration_minutes INT NOT NULL DEFAULT 30',
   // Google Meet (2026-08-29). meeting_url is the joinable link; google_event_id is the Calendar
   // event it came from, kept so a reschedule can PATCH that same event and a cancellation can
   // DELETE it instead of leaving an orphaned meeting on the dietitian's calendar. provider is

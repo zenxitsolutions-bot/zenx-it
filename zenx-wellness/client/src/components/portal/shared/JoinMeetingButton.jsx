@@ -18,10 +18,10 @@ const LABEL_BY_PROVIDER = {
   jitsi: 'Join video call',
 };
 
-export function JoinMeetingButton({ call, className = '' }) {
+export function JoinMeetingButton({ call, className = '', label: customLabel }) {
   if (!call?.meetingUrl || call.status !== 'scheduled') return null;
 
-  const label = LABEL_BY_PROVIDER[call.meetingProvider] ?? 'Join video call';
+  const label = customLabel || LABEL_BY_PROVIDER[call.meetingProvider] || 'Join video call';
 
   return (
     <a

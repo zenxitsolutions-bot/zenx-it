@@ -46,7 +46,8 @@ export function CallCard({ call, onReschedule }) {
         </Badge>
       </div>
 
-      <JoinMeetingButton call={call} className="mt-4" />
+      <JoinMeetingButton call={call} label="Attend call" className="mt-4" />
+      <p className="mt-2 text-xs text-muted-foreground">Duration: {call.durationMinutes ?? 30} minutes</p>
 
       {!isPast && (
         <div className="mt-4 flex items-center gap-4">
