@@ -52,8 +52,8 @@ export function MealsScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-7 min-[1050px]:px-9 min-[1050px]:py-9">
-      <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Made to nourish your week</p>
           <h1 className="mt-1.5 text-3xl font-semibold text-forest">My daily plan</h1>

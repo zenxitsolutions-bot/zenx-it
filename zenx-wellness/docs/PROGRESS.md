@@ -877,3 +877,9 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-08: Added a separate staff Payments menu with Past due, Upcoming, Payment history and All clients tabs, search and inline client payment management.
 
 - 2026-12-08: Simplified payment management into a compact client dialog with one tab visible at a time; removed stacked payment forms below the staff list.
+
+- 2026-12-08: Expanded admin and client dashboards to match the dietitian dashboard width and desktop gutters; aligned restricted-staff dashboard spacing and admin page heading.
+
+- 2026-12-08: Unified 33 portal pages with shared full-width responsive spacing, toolbar styling, wrapping tabs, responsive client/report/package cards and readable chat bubbles.
+
+- 2026-12-08: Added designed page introductions with green accent borders, subtle curved backgrounds, elevated tabs/cards and a comfortable 1480px content limit.

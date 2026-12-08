@@ -28,8 +28,8 @@ export function ProgramPlansScreen() {
   const { data, isLoading, isError, refetch } = useProgramPlans();
 
   return (
-    <div className="mx-auto max-w-3xl p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page portal-collection-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">Available to every dietitian, for their clients</p>
           <h1 className="mt-1 text-3xl text-forest">Plans</h1>
@@ -58,9 +58,9 @@ export function ProgramPlansScreen() {
       ) : !data?.length ? (
         <EmptyState icon={ClipboardList} title="No plans yet" description="Create the first plan clients can be enrolled in." />
       ) : (
-        <div className="grid gap-2">
+        <div className="portal-collection">
           {data.map((plan) => (
-            <div key={plan._id} className="flex items-center gap-3 rounded-card bg-white p-4 shadow-soft">
+            <div key={plan._id} className="flex min-w-0 items-center gap-3 rounded-card border border-line bg-white p-5 shadow-soft">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <strong className="text-forest">{plan.name}</strong>

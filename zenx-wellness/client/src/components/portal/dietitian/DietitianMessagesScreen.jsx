@@ -21,8 +21,8 @@ export function DietitianMessagesScreen() {
   const selected = data?.find((c) => c.client._id === selectedClientId) ?? null;
 
   return (
-    <div className="mx-auto max-w-6xl p-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Stay close to your clients</p>
         <h1 className="mt-1 text-3xl text-forest">Messages</h1>
       </div>

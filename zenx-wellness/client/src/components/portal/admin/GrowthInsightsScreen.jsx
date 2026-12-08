@@ -11,8 +11,8 @@ export function GrowthInsightsScreen() {
   const totalThisPeriod = data?.growthSeries.reduce((sum, w) => sum + w.enquiries, 0) ?? 0;
 
   return (
-    <div className="mx-auto max-w-5xl p-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">The bigger picture</p>
         <h1 className="mt-1 text-3xl text-forest">Growth insights</h1>
         <p className="mt-1 text-muted-foreground">How the pipeline and your team are trending.</p>

@@ -17,8 +17,8 @@ export function SavedWeeklyPlansScreen() {
   const savedPlans = savedPlansQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl p-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Reusable meal schedules</p>
         <h1 className="mt-1 text-3xl text-forest">Saved weekly plans</h1>
         <p className="mt-1 text-muted-foreground">Click a title to reuse these meals for any client, or delete the saved week.</p>

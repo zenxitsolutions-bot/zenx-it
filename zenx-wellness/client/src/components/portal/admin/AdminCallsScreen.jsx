@@ -66,8 +66,8 @@ export function AdminCallsScreen() {
   const filtersActive = Boolean(dietitianId || from || to);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-7 min-[1050px]:px-9 min-[1050px]:py-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Organisation calls</p>
         <h1 className="mt-1.5 text-3xl font-semibold text-forest">Calls</h1>
         <p className="mt-1.5 text-muted-foreground">

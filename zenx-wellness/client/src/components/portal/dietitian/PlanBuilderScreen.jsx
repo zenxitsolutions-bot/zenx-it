@@ -622,8 +622,8 @@ export function PlanBuilderScreen() {
   }, [dayMeals, highlightDay, highlightTime]);
 
   return (
-    <div className="mx-auto max-w-6xl p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">Weekly wellness schedule</p>
           <h1 className="mt-1 text-3xl text-forest">Plan meals &amp; activities</h1>

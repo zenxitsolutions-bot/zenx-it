@@ -62,8 +62,8 @@ export function DietitianOverviewScreen() {
     .slice(0, 4);
 
   return (
-    <div className="w-full min-w-0 p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">Today's focus</p>
           <h1 className="mt-1 text-3xl text-forest">Welcome back, {user.name.split(' ')[0]}</h1>

@@ -41,7 +41,7 @@ export function ClientProfileScreen() {
   const { data: client, isLoading, isError, refetch } = useClient(id);
 
   return (
-    <div className="mx-auto max-w-5xl p-9">
+    <div className="portal-page">
       <button
         type="button"
         onClick={() => navigate(`/${companySlug}/app/clients`)}
@@ -65,7 +65,7 @@ export function ClientProfileScreen() {
         />
       ) : (
         <>
-          <div className="mb-6 flex items-center gap-4">
+          <div className="portal-page-heading mb-6 flex items-center gap-4">
             <UserAvatar userId={client._id ?? null} name={client.name} className="size-14 text-xl text-forest" />
             <div>
               <h1 className="text-3xl text-forest">{client.name}</h1>

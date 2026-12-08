@@ -33,7 +33,7 @@ export function RecipeDetailScreen() {
   const macros = recipe ? scaledNutrition(recipe, servings) : {};
 
   return (
-    <div className="mx-auto max-w-4xl p-4 sm:p-7 lg:p-9">
+    <div className="portal-page">
       <Link to={`/${companySlug}/app/recipes`} className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline">
         <ArrowLeft className="size-4" /> Recipe library
       </Link>
@@ -54,7 +54,7 @@ export function RecipeDetailScreen() {
         <article className="mt-5 overflow-hidden rounded-card bg-white shadow-soft">
           <RecipeMedia recipe={recipe} className="h-64 w-full" />
           <div className="p-4 sm:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="portal-page-heading flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   {recipeCategoryLabel(recipe.mealType)} · {recipe.cuisine} · {recipe.dietType}

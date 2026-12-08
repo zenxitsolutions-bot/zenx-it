@@ -23,8 +23,8 @@ export function OrganisationScreen() {
   const { data: company, isLoading, isError, refetch } = useMyCompany();
 
   return (
-    <div className="mx-auto max-w-3xl p-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Managed by ZenX</p>
         <h1 className="mt-1 text-3xl text-forest">Your organisation</h1>
         <p className="mt-1 text-muted-foreground">

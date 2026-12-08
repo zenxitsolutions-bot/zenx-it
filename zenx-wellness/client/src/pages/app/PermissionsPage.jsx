@@ -51,9 +51,9 @@ export function PermissionsPage() {
     Boolean(defaults[definition.key]) === Boolean(baseline[definition.key]) || mayChange(definition));
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-9">
-      <h1 className="text-3xl text-forest">Team permissions</h1>
-      <p className="mt-2 max-w-3xl text-muted-foreground">Choose what each admin and dietitian can view or change. The main admin always keeps full access. Existing staff keep their current role permissions until you save changes. Saving signs the selected team member out of their current sessions.</p>
+    <div className="portal-page">
+      <div className="portal-page-heading"><h1 className="text-3xl text-forest">Team permissions</h1>
+      <p className="mt-2 max-w-3xl text-muted-foreground">Choose what each admin and dietitian can view or change. The main admin always keeps full access. Existing staff keep their current role permissions until you save changes. Saving signs the selected team member out of their current sessions.</p></div>
       {directory.isLoading ? <Skeleton className="mt-6 h-64 w-full" /> : directory.isError ? (
         <div className="mt-6 rounded-card bg-white p-6"><p>Could not load team permissions.</p><Button className="mt-3" onClick={() => directory.refetch()}>Try again</Button></div>
       ) : directory.data?.configured === false ? (

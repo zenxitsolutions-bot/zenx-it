@@ -86,12 +86,12 @@ export function AdminOverviewScreen() {
   ];
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-7 min-[1050px]:px-9 min-[1050px]:py-9">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="portal-page flex flex-col gap-5">
+      <div className="portal-page-heading flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl text-forest">
+          <h1 className="font-display text-3xl text-forest">
             {greeting()}, {firstName}!
-          </h2>
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">Here's what's happening with your business today.</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-3.5 py-2 text-right">

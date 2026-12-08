@@ -25,8 +25,8 @@ export function ClientsScreen() {
   const pagination = usePagination(visible, { pageSize: 20, resetKey: search });
 
   return (
-    <div className="mx-auto max-w-4xl p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page portal-collection-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">
             {data ? `${data.length} ${data.length === 1 ? 'person' : 'people'}${isAdmin ? ' across the business' : ' in your care'}` : ''}
@@ -39,7 +39,7 @@ export function ClientsScreen() {
         {hasPermission(user, 'clients.create') && <Button onClick={() => setCreateOpen(true)}>Add client</Button>}
       </div>
 
-      <Input placeholder="Search clients…" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-4 max-w-sm" />
+      <div className="portal-toolbar"><Input aria-label="Search clients" placeholder="Search clients…" value={search} onChange={(e) => setSearch(e.target.value)} /><span className="text-sm text-muted-foreground">{visible.length} clients</span></div>
 
       {isLoading ? (
         <div className="grid gap-2">
@@ -70,18 +70,18 @@ export function ClientsScreen() {
           }
         />
       ) : (
-        <div className="grid gap-2">
+        <div className="portal-collection portal-collection-clients">
           {pagination.pageItems.map((client) => (
             <button
               key={client._id}
               type="button"
               onClick={() => navigate(`/${user.companySlug}/app/clients/${client._id}`)}
-              className="flex items-center gap-3 rounded-card bg-white p-4 text-left shadow-soft transition-shadow hover:shadow-md"
+              className="flex min-w-0 items-center gap-3 rounded-card border border-line bg-white p-5 text-left shadow-soft transition-shadow hover:shadow-md"
             >
               <UserAvatar userId={client._id ?? null} name={client.name} className="size-9 text-forest" />
               <div className="min-w-0 flex-1">
-                <strong className="block text-forest">{client.name}</strong>
-                <span className="text-xs text-muted-foreground">{client.email}</span>
+                <strong className="block truncate text-forest">{client.name}</strong>
+                <span className="block truncate text-xs text-muted-foreground">{client.email}</span>
               </div>
             </button>
           ))}

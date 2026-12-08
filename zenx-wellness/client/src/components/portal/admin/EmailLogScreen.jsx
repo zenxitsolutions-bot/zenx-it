@@ -37,14 +37,14 @@ export function EmailLogScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-9">
-      <div className="mb-6">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Every email the app has sent or attempted</p>
         <h1 className="mt-1 text-3xl text-forest">Email log</h1>
         <p className="mt-1 text-muted-foreground">Recipient, template, status, and — for a failed send — why, with a way to retry it.</p>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="portal-toolbar">
         {STATUS_FILTERS.map((f) => (
           <Button
             key={f.label}

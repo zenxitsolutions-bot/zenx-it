@@ -86,8 +86,8 @@ export function EnquiryPipelineScreen() {
   const PendingDialog = pendingTransition ? DIALOG_FOR_STATUS[pendingTransition.status] : null;
 
   return (
-    <div className="@container w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page @container">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">{enquiries.length} conversations in the pipeline</p>
           <h1 className="mt-1 text-3xl text-forest">Enquiry pipeline</h1>

@@ -38,7 +38,7 @@ export function DietitianProfileScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-9">
+    <div className="portal-page">
       <button
         type="button"
         onClick={() => navigate(`/${companySlug}/app/users`)}
@@ -62,7 +62,7 @@ export function DietitianProfileScreen() {
         />
       ) : (
         <>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="portal-page-heading mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <UserAvatar userId={dietitian._id ?? null} name={dietitian.name} className="size-14 text-xl text-forest" />
               <div>

@@ -12,8 +12,8 @@ export function DietitianSupportScreen() {
   const title = activeAdmins.length > 1 ? 'Organisation admins' : (peer?.name ?? 'Organisation admin');
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-7 min-[1050px]:px-9 min-[1050px]:py-9">
-      <div className="mb-7">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-7">
         <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Need a hand?</p>
         <h1 className="mt-1.5 text-3xl font-semibold text-forest">Message your organisation</h1>
         <p className="mt-1.5 text-muted-foreground">Chat with your admin team. Client conversations stay on Messages.</p>

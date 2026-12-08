@@ -68,8 +68,8 @@ export function UsersScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">{data ? `${data.length} ${data.length === 1 ? 'account' : 'accounts'}` : ''}</p>
           <h1 className="mt-1 text-3xl text-forest">Manage users</h1>
@@ -81,7 +81,7 @@ export function UsersScreen() {
         </Button>}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="portal-toolbar">
         <div className="flex gap-1 rounded-full bg-sage/40 p-1">
           {ROLE_TABS.filter((tab) => maySeeStaff || tab.value === 'client').map((tab) => (
             <button
@@ -96,7 +96,7 @@ export function UsersScreen() {
             </button>
           ))}
         </div>
-        <Input placeholder="Search by name…" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
+        <Input aria-label="Search users" placeholder="Search by name…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {isLoading ? (

@@ -16,8 +16,8 @@ export function StaffPaymentsScreen() {
   const upcoming = clients.filter((c) => c.configured && c.remainingMinor > 0 && c.dueDate && !c.pastDue).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
   const history = (data?.history ?? []).filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()));
   const selectedClient = data?.clients.find((c) => c.id === selected);
-  return <div className="mx-auto max-w-6xl space-y-5 p-6 md:p-9">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl text-forest">Payments</h1><p className="text-sm text-muted-foreground">Client balances, due payments and payment history.</p></div><Button variant="outline" onClick={() => refetch()}>Refresh</Button></div>
+  return <div className="portal-page space-y-5">
+    <div className="portal-page-heading flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl text-forest">Payments</h1><p className="text-sm text-muted-foreground">Client balances, due payments and payment history.</p></div><Button variant="outline" onClick={() => refetch()}>Refresh</Button></div>
     {isLoading ? <p>Loading payments...</p> : isError ? <p role="alert">Could not load payments. Please try Refresh.</p> : <>
       <Input aria-label="Search payments by client name" placeholder="Search client name..." value={search} onChange={(e) => setSearch(e.target.value)} />
       <Tabs defaultValue="past-due">

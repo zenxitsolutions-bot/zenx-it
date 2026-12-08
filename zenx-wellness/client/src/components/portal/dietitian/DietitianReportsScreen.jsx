@@ -32,8 +32,8 @@ export function DietitianReportsScreen() {
   const pagination = usePagination(visible, { pageSize: 12, resetKey: `${clientId}:${filter}` });
 
   return (
-    <div className="mx-auto max-w-3xl p-9">
-      <div className="mb-6">
+    <div className="portal-page portal-collection-page">
+      <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Keep every client feeling seen</p>
         <h1 className="mt-1 text-3xl text-forest">Report reviews</h1>
         <p className="mt-1 text-muted-foreground">Reports uploaded by your clients, newest first.</p>
@@ -100,7 +100,7 @@ export function DietitianReportsScreen() {
           ) : visible.length === 0 ? (
             <EmptyState icon={FileText} title="Nothing here" description="Reports your clients upload will show up here." />
           ) : (
-            <div className="grid gap-4">
+            <div className="portal-collection">
               {pagination.pageItems.map((report) => (
                 <DietitianReportCard key={report._id} report={report} />
               ))}

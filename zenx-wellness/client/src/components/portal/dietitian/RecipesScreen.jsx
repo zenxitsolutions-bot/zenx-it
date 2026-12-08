@@ -87,8 +87,8 @@ export function RecipesScreen() {
   }, [data]);
 
   return (
-    <div className="mx-auto max-w-6xl p-9">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="portal-page">
+      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">Healthy Indian recipes for weekly plans</p>
           <h1 className="mt-1 text-3xl text-forest">Recipe library</h1>
@@ -105,7 +105,7 @@ export function RecipesScreen() {
         ) : null}
       </div>
 
-      <div className="mb-5 grid gap-3">
+      <div className="mb-5 grid gap-3 rounded-card border border-line bg-card p-4">
         <Input
           placeholder="Search recipes, ingredients…"
           value={search}

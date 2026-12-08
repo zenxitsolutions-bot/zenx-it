@@ -14,8 +14,8 @@ export function CallsScreen() {
   const [dialog, setDialog] = useState(null);
   const canBook = Boolean(user.assignedDietitian);
   const book = (initialScheduledAt) => setDialog({ mode: 'book', initialScheduledAt });
-  return <div className="mx-auto max-w-[1600px] px-4 py-7 md:px-9 md:py-9">
-    <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+  return <div className="portal-page">
+    <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-strong">Stay close to your care team</p>
         <h1 className="mt-1.5 text-3xl font-semibold text-forest">Calendar</h1>

@@ -14,9 +14,9 @@ export function OverviewPage() {
   // Broad legacy dashboards combine multiple modules. Restricted staff get useful shortcuts
   // without issuing forbidden module queries or displaying redacted counts as genuine zeros.
   if (Object.entries(defaultPermissions).some(([key, enabled]) => enabled && !hasPermission(user, key))) {
-    return <div className="mx-auto max-w-5xl p-4 sm:p-9">
-      <h1 className="text-3xl text-forest">Welcome back, {user.name}</h1>
-      <p className="mt-2 text-muted-foreground">Your workspace shows the areas your main admin has enabled for you.</p>
+    return <div className="portal-page">
+      <div className="portal-page-heading"><h1 className="text-3xl text-forest">Welcome back, {user.name}</h1>
+      <p className="mt-2 text-muted-foreground">Your workspace shows the areas your main admin has enabled for you.</p></div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {portalItemsFor(user).filter((item) => item.to !== '/app/overview').map(({ to, label, icon: Icon }) => <Link key={to} to={`/${user.companySlug}${to}`} className="flex items-center gap-3 rounded-card border border-line bg-white p-5 text-forest shadow-soft hover:bg-sage/30"><Icon className="size-5" />{label}</Link>)}
       </div>

@@ -2,8 +2,8 @@
 // and an optional primary action on the right.
 export function ScreenHeader({ eyebrow, title, description, action }) {
   return (
-    <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
-      <div>
+    <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
         {eyebrow && (
           <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">{eyebrow}</p>
         )}
