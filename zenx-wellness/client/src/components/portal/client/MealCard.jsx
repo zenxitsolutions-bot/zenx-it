@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Repeat } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Check, Clock3, Repeat, Utensils, BookOpen } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RecipeDetails } from './RecipeDetails';
 import { RecipeMedia } from '@/components/portal/dietitian/RecipeMedia';
 import { nutritionSummary } from '@/lib/recipeNutrition';
@@ -8,97 +9,25 @@ import { nutritionSummary } from '@/lib/recipeNutrition';
 export function MealCard({ meal, onToggleEaten, onToggleSwap, isPending, canRequestSwap = true }) {
   const [open, setOpen] = useState(false);
   const recipe = meal.recipe;
-  const title = recipe?.title ?? meal.customTitle ?? `${meal.mealType} — recipe TBD`;
-  const hasDetails = Boolean(
-    recipe?.ingredients ||
-      recipe?.instructions ||
-      recipe?.kcal ||
-      recipe?.protein ||
-      recipe?.prepTime ||
-      recipe?.imageUrl ||
-      meal.notes
-  );
-
-  return (
-    <article className="card-hover rounded-card border border-line bg-white p-4 shadow-soft">
-      <div className="flex items-center gap-4">
-        <span className="hidden w-20 shrink-0 text-xs font-semibold tracking-wide text-brand-strong uppercase min-[520px]:block">
-          {meal.mealType}
-        </span>
-        {recipe ? (
-          <RecipeMedia recipe={recipe} className="size-12 shrink-0 rounded-2xl" />
-        ) : (
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-cream text-xl">
-            🍽️
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <span className="text-xs text-muted-foreground">
-            <span className="font-semibold text-brand-strong uppercase min-[520px]:hidden">{meal.mealType} · </span>
-            {meal.time}
-            {recipe?.prepTime ? ` · ${recipe.prepTime}` : ''}
-          </span>
-          <h3 className="text-sm font-semibold text-forest">{title}</h3>
-          {(recipe?.kcal || recipe?.protein) && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {nutritionSummary(recipe, meal.servings).slice(0, 2).join(' · ')}
-              {meal.servings && meal.servings !== 1 ? ` · ${meal.servings} servings` : ''}
-            </p>
-          )}
-          {recipe?.tags?.length > 0 && (
-            <p className="mt-0.5 text-xs text-muted-foreground">{recipe.tags.join(' · ')}</p>
-          )}
-        </div>
-
-        {hasDetails && (
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            title={open ? 'Hide recipe' : 'View recipe'}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line text-muted-foreground transition-colors hover:border-coral hover:bg-sage hover:text-brand-strong"
-          >
-            <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
-            <span className="sr-only">{open ? 'Hide recipe' : 'View recipe'}</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onToggleSwap}
-          disabled={isPending || !canRequestSwap}
-          aria-pressed={meal.swapRequested}
-          title={meal.swapRequested ? 'Swap requested — your dietitian has been notified' : 'Ask for a swap'}
-          className={cn(
-            'grid size-9 shrink-0 place-items-center rounded-full border transition-colors',
-            meal.swapRequested
-              ? 'border-calories bg-calories-tint text-status-followup-ink'
-              : 'border-line text-muted-foreground hover:border-coral hover:bg-sage hover:text-brand-strong'
-          )}
-        >
-          <Repeat className="size-4" aria-hidden="true" />
-          <span className="sr-only">{meal.swapRequested ? 'Swap requested' : 'Request a swap'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleEaten}
-          disabled={isPending}
-          aria-pressed={meal.completed}
-          title={meal.completed ? 'Marked eaten' : 'Mark eaten'}
-          className={cn(
-            'grid size-9 shrink-0 place-items-center rounded-full border transition-colors',
-            meal.completed
-              ? 'border-coral bg-coral text-white'
-              : 'border-line text-forest hover:border-coral hover:bg-sage hover:text-brand-strong'
-          )}
-        >
-          <Check className="size-4" aria-hidden="true" />
-          <span className="sr-only">{meal.completed ? 'Marked eaten' : 'Mark eaten'}</span>
-        </button>
+  const title = recipe?.title ?? meal.customTitle ?? meal.mealType;
+  const hasDetails = Boolean(recipe?.ingredients || recipe?.instructions || recipe?.kcal || recipe?.protein || recipe?.prepTime || recipe?.imageUrl || meal.notes);
+  const macros = nutritionSummary(recipe, meal.servings);
+  return <>
+    <article className={`flex h-full min-w-0 flex-col overflow-hidden rounded-card border bg-card shadow-soft ${meal.completed ? 'border-brand/30' : 'border-line'}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3 ${meal.completed ? 'bg-sage/60' : 'bg-mist'}`}>
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{meal.time}</span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${meal.completed ? 'bg-brand text-white' : 'border border-line bg-card text-forest'}`}>{meal.completed && <Check className="size-3" aria-hidden="true" />}{meal.completed ? 'Eaten' : meal.swapRequested ? 'Swap requested' : 'Planned'}</span>
       </div>
-
-      {open && <RecipeDetails recipe={recipe} notes={meal.notes} servings={meal.servings} />}
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <div className="flex items-start gap-3">{recipe ? <RecipeMedia recipe={recipe} className="size-16 shrink-0 rounded-2xl" /> : <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sage text-brand-strong"><Utensils className="size-5" aria-hidden="true" /></span>}<div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">{meal.mealType}</p><h3 className="mt-1 text-lg font-semibold leading-snug text-forest">{title}</h3></div></div>
+        {(macros.length > 0 || meal.servings) && <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-xl bg-mist px-4 py-3">{macros.slice(0,3).map((macro) => <span key={macro} className="text-sm font-semibold text-forest">{macro}</span>)}{meal.servings > 0 && <span className="text-xs text-muted-foreground">{meal.servings} serving{meal.servings === 1 ? '' : 's'}</span>}</div>}
+        {recipe?.prepTime && <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />Preparation: {recipe.prepTime}</p>}
+        {meal.notes && <p className="rounded-xl border-l-2 border-brand/40 bg-sage/20 px-3 py-2 text-sm text-forest">{meal.notes}</p>}
+        {!!recipe?.tags?.length && <div className="flex flex-wrap gap-1.5">{recipe.tags.map((tag) => <span key={tag} className="rounded-full bg-sage/40 px-2 py-1 text-[11px] text-brand-strong">{tag}</span>)}</div>}
+        {hasDetails && <Button className="w-fit" variant="outline" size="sm" onClick={() => setOpen(true)}><BookOpen className="size-3.5" aria-hidden="true" />View recipe</Button>}
+        <div className="mt-auto space-y-2 border-t border-line pt-4"><Button className="w-full" onClick={onToggleEaten} disabled={isPending} aria-pressed={meal.completed}><Check className="size-4" aria-hidden="true" />{meal.completed ? 'Eaten - Undo' : 'Mark as eaten'}</Button><Button className="w-full" variant="outline" onClick={onToggleSwap} disabled={isPending || !canRequestSwap} aria-pressed={meal.swapRequested}><Repeat className="size-4" aria-hidden="true" />{meal.swapRequested ? 'Cancel swap request' : 'Request a swap'}</Button>{!canRequestSwap && <p className="text-xs text-muted-foreground">Swap requests are available for today and upcoming meals.</p>}</div>
+      </div>
     </article>
-  );
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{meal.mealType} - {meal.time}</DialogDescription></DialogHeader><RecipeDetails recipe={recipe} notes={meal.notes} servings={meal.servings} /></DialogContent></Dialog>
+  </>;
 }

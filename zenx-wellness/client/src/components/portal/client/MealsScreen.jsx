@@ -2,15 +2,14 @@ import { ClientDailyActivities } from '@/components/portal/activities/ClientDail
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Progress } from '@/components/ui/progress';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useCurrentPlan, useUpdateMealStatus } from '@/hooks/usePlans';
-import { getDayKeyForDate, groupMealsByDay, computeMealCompletion } from '@/lib/clientPortal';
+import { getDayKeyForDate, groupMealsByDay } from '@/lib/clientPortal';
 import { formatCalendarDate, planRangeDates, toLocalCalendarDate } from '@/lib/calendarDate';
-import { DayTabs } from './DayTabs';
-import { MealCard } from './MealCard';
+import { ClientDailyMeals } from './ClientDailyMeals';
 import { DownloadPlanPdfButton } from '@/components/portal/shared/DownloadPlanPdfButton';
-import { Utensils } from 'lucide-react';
+import { Utensils, Dumbbell } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export function MealsScreen() {
   // Placeholder until the plan loads. The effect then selects today when it sits inside this
@@ -33,7 +32,6 @@ export function MealsScreen() {
   const mealsByDay = groupMealsByDay(plan);
   const dayMeals = mealsByDay[selectedDay] ?? [];
   const canRequestSwap = selectedDay >= toLocalCalendarDate();
-  const { completed, total } = computeMealCompletion(plan);
 
   function toggle(meal, field) {
     if (!plan) return;
@@ -55,19 +53,21 @@ export function MealsScreen() {
     <div className="portal-page">
       <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Made to nourish your week</p>
+          <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Your daily rhythm</p>
           <h1 className="mt-1.5 text-3xl font-semibold text-forest">My daily plan</h1>
           <p className="mt-1.5 text-muted-foreground">
             {plan
               ? `${plan.title} · ${formatCalendarDate(plan.week)} – ${formatCalendarDate(plan.weekEnd)}`
-              : "Tap a meal when you've enjoyed it. Every little tick is a win."}
+              : 'Your meals and movement, planned with care. Choose a tab to get started.'}
           </p>
         </div>
         {plan ? <DownloadPlanPdfButton planId={plan._id} /> : null}
       </div>
 
-      <ClientDailyActivities date={selectedDay || toLocalCalendarDate()} onDateChange={setSelectedDay} />
-
+      <Tabs defaultValue="meals">
+        <TabsList className="mb-5"><TabsTrigger value="meals"><Utensils className="mr-2 size-4" aria-hidden="true" />Meals</TabsTrigger><TabsTrigger value="activities"><Dumbbell className="mr-2 size-4" aria-hidden="true" />Activities</TabsTrigger></TabsList>
+        <TabsContent value="activities"><ClientDailyActivities date={selectedDay || toLocalCalendarDate()} onDateChange={setSelectedDay} /></TabsContent>
+        <TabsContent value="meals">
       {isLoading ? (
         <div className="grid gap-3">
           <Skeleton className="h-12 w-full" />
@@ -92,40 +92,10 @@ export function MealsScreen() {
           description="Your dietitian hasn't published a weekly plan for you yet — check back soon."
         />
       ) : (
-        <div className="grid gap-5 min-[900px]:grid-cols-[1fr_260px]">
-          <section>
-            <DayTabs weekStart={plan.week} weekEnd={plan.weekEnd} selectedDay={selectedDay} onSelect={setSelectedDay} />
-            <div className="mt-4 grid gap-3">
-              {dayMeals.length === 0 ? (
-                <EmptyState title="No meals planned for this day" />
-              ) : (
-                dayMeals.map((meal) => (
-                  <MealCard
-                    key={`${meal.day}-${meal.time}-${meal.mealType}`}
-                    meal={meal}
-                    isPending={updateMeal.isPending}
-                    canRequestSwap={canRequestSwap}
-                    onToggleEaten={() => toggle(meal, 'completed')}
-                    onToggleSwap={() => toggle(meal, 'swapRequested')}
-                  />
-                ))
-              )}
-            </div>
-          </section>
-
-          <aside className="h-fit rounded-card bg-forest p-6 text-white shadow-lift min-[900px]:sticky min-[900px]:top-24">
-            <h2 className="text-xl font-semibold text-white">Your weekly rhythm</h2>
-            <p className="mt-3 text-sm text-sage/90">
-              You've completed {completed} of {total} meals this week.
-            </p>
-            <p className="mt-4 text-4xl font-semibold tabular-nums">
-              {total ? Math.round((completed / total) * 100) : 0}
-              <span className="text-xl text-sage/70">%</span>
-            </p>
-            <Progress value={total ? (completed / total) * 100 : 0} className="mt-3 bg-white/15 [&>div]:bg-brand-2" />
-          </aside>
-        </div>
+        <ClientDailyMeals plan={plan} date={selectedDay || plan.week} meals={dayMeals} onDateChange={setSelectedDay} onToggle={toggle} isPending={updateMeal.isPending} canRequestSwap={canRequestSwap} />
       )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

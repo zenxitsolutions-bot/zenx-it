@@ -1,11 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { categoryLabel } from '@/lib/activityTaxonomy';
+import { ActivityMedia } from './ActivityMedia';
 export function ActivityDetails({activity,onClose}) {
   return <Dialog open onOpenChange={(open)=>!open && onClose()}><DialogContent className="max-h-[85vh] overflow-y-auto">
     <DialogHeader><DialogTitle>{activity.name}</DialogTitle><DialogDescription>{categoryLabel(activity.category)} · {activity.difficulty}</DialogDescription></DialogHeader>
     {!!activity.muscleGroups?.length && <p className="text-sm text-muted-foreground">Muscle area: {activity.muscleGroups.join(', ')}</p>}
     {!!activity.focus?.length && <p className="text-sm text-muted-foreground">Purpose: {activity.focus.join(' · ')}</p>}
-    {activity.imageUrl && <img src={activity.imageUrl} alt={activity.name} loading="lazy" decoding="async" className="max-h-52 w-full rounded-lg object-contain" />}
+    <ActivityMedia activity={activity} className="h-52 w-full rounded-lg" />
     <p className="text-sm font-medium">{activity.sets} set(s) × {activity.target} {activity.targetType}</p>
     <div><h3 className="mb-2 text-sm font-semibold">How to do it</h3>
       <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">{activity.instructions.split('\n').filter((step)=>step.trim()).map((step,index)=><li key={index}>{step.replace(/^\s*\d+[.)]\s*/,'')}</li>)}</ol>

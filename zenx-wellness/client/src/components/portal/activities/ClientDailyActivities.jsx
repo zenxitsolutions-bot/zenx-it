@@ -1,38 +1,34 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { Dumbbell, CalendarDays, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { useActivityAssignments, useActivityAction } from '@/hooks/useActivities';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Progress } from '@/components/ui/progress';
+import { EmptyState } from '@/components/portal/shared/EmptyState';
+import { useActivityAssignments } from '@/hooks/useActivities';
 import { useCalls } from '@/hooks/useCalls';
 import { useViewerTimezone } from '@/hooks/useViewerTimezone';
 import { zonedCalendarDate } from '@/lib/timezone';
 import { formatTime } from '@/lib/format';
 import { JoinMeetingButton } from '@/components/portal/shared/JoinMeetingButton';
 import { ActivityDetails } from './ActivityDetails';
+import { ClientActivityCard } from './ClientActivityCard';
+import { ActivityDayPicker } from './ActivityDayPicker';
 
-function AssignedActivity({item,onDetails}) {
-  const [feedback,setFeedback]=useState(item.feedback || '');
-  const save=useActivityAction('setActivityStatus');
-  return <article className="rounded-xl border border-line bg-white p-4">
-    <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-forest">{item.time} · {item.activity.name}</h3><p className="mt-1 text-sm">{item.sets} × {item.target} {item.activity.targetType}</p></div><Button variant="outline" size="sm" onClick={onDetails}>Instructions</Button></div>
-    {item.notes && <p className="mt-2 text-sm">{item.notes}</p>}
-    <label className="mt-3 grid gap-1 text-sm">How did it go?<Textarea rows={2} maxLength={1000} placeholder="Optional feedback for your dietitian" value={feedback} onChange={(event)=>setFeedback(event.target.value)} /></label>
-    <div className="mt-3 flex flex-wrap gap-2">{[['completed','Done'],['skipped','Skipped'],['uncomfortable','Uncomfortable'],['planned','Reset']].map(([status,label])=><Button key={status} size="sm" variant={item.status===status?'default':'outline'} disabled={save.isPending} onClick={()=>save.mutate({id:item._id,status,feedback},{onSuccess:()=>toast.success('Activity updated.'),onError:()=>toast.error('Could not save your update.')})}>{label}</Button>)}</div>
-    <p className="mt-2 text-xs text-muted-foreground">Feedback saves when you choose a status.</p>
-    {item.status==='uncomfortable' && <p className="mt-2 text-sm text-muted-foreground">Pause this activity and contact your care team for an alternative.</p>}
-  </article>;
-}
-export function ClientDailyActivities({date,onDateChange}) {
-  const query=useActivityAssignments({from:date,to:date});
-  const calls=useCalls();
-  const {timezone}=useViewerTimezone();
-  const [details,setDetails]=useState(null);
-  const todayCalls=(calls.data??[]).filter((call)=>call.status==='scheduled' && zonedCalendarDate(call.scheduledAt,timezone)===date);
-  return <section className="mb-6 rounded-card border border-line bg-mist/30 p-4">
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-forest">Your daily activities</h2><p className="mt-1 text-sm text-muted-foreground">Exercise, yoga and appointments alongside your meals.</p></div><label className="grid gap-1 text-xs">Selected day<Input type="date" value={date} onChange={(event)=>event.target.value && onDateChange(event.target.value)} /></label></div>
-    {query.isLoading?<p>Loading activities…</p>:query.isError?<p role="alert">Could not load activities. <Button variant="outline" onClick={()=>query.refetch()}>Retry</Button></p>:query.data?.length?<div className="grid gap-3 md:grid-cols-2">{query.data.map((item)=><AssignedActivity key={item._id} item={item} onDetails={()=>setDetails({...item.activity,target:item.target,sets:item.sets})} />)}</div>:<p className="text-sm text-muted-foreground">No activities assigned for this day.</p>}
-    {todayCalls.length>0 && <div className="mt-4 grid gap-2">{todayCalls.map((call)=><div key={call._id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3"><span className="text-sm">{formatTime(call.scheduledAt,timezone)} · Appointment with {call.dietitian?.name || 'your dietitian'}</span><JoinMeetingButton call={call} label="Attend call" /></div>)}</div>}
-    {details && <ActivityDetails activity={details} onClose={()=>setDetails(null)} />}
+export function ClientDailyActivities({ date, onDateChange }) {
+  const query = useActivityAssignments({ from: date, to: date });
+  const calls = useCalls();
+  const { timezone } = useViewerTimezone();
+  const [details, setDetails] = useState(null);
+  const activities = query.data ?? [];
+  const completed = activities.filter((item) => item.status === 'completed').length;
+  const todayCalls = (calls.data ?? []).filter((call) => call.status === 'scheduled' && zonedCalendarDate(call.scheduledAt,timezone) === date);
+  return <section className="space-y-5" aria-label="Your activity plan">
+    <div className="grid gap-5 rounded-card border border-line bg-card p-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div><div className="mb-4 flex items-center gap-2"><Dumbbell className="size-5 text-brand" aria-hidden="true" /><h2 className="text-xl font-semibold text-forest">Move at your own pace</h2></div><ActivityDayPicker date={date} today={zonedCalendarDate(new Date(),timezone)} onChange={onDateChange} /></div>
+      <aside className="flex flex-col justify-center rounded-2xl bg-forest p-5 text-white"><Sparkles className="mb-3 size-5 text-sage" aria-hidden="true" /><p className="text-sm text-white/75">Your daily progress</p>{query.isLoading || query.isError ? <p className="mt-2 text-sm">{query.isLoading ? 'Loading your plan...' : 'Progress unavailable'}</p> : <><p className="mt-2 text-3xl font-semibold">{completed}<span className="text-lg font-normal text-white/60"> / {activities.length}</span></p><p className="mt-1 text-xs text-white/75">Activities completed</p><Progress aria-label="Activity completion" className="mt-4 bg-white/20 [&>div]:bg-sage" value={activities.length ? completed / activities.length * 100 : 0} /></>}<p className="mt-3 text-xs leading-relaxed text-white/75">Small steps count. Follow the targets your dietitian has set for you.</p></aside>
+    </div>
+    {query.isLoading ? <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-72 rounded-card" /><Skeleton className="h-72 rounded-card" /></div> : query.isError ? <EmptyState title="Could not load your activities" description="Please try again in a moment." action={<Button variant="outline" onClick={() => query.refetch()}>Try again</Button>} /> : activities.length ? <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">{activities.map((item) => <ClientActivityCard key={item._id} item={item} onDetails={() => setDetails({ ...item.activity, target: item.target, sets: item.sets })} />)}</div> : <EmptyState icon={Dumbbell} title="A little room to recharge" description="No activities are assigned for this date. Choose another day to explore your plan." />}
+    {todayCalls.length > 0 && <div className="rounded-card border border-line bg-card p-5"><h3 className="mb-3 flex items-center gap-2 font-semibold text-forest"><CalendarDays className="size-4" aria-hidden="true" />Your check-ins</h3><div className="grid gap-3">{todayCalls.map((call) => <div key={call._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mist p-4"><div><strong className="text-sm text-forest">{formatTime(call.scheduledAt,timezone)}</strong><p className="text-sm text-muted-foreground">With {call.dietitian?.name || 'your dietitian'}</p></div><JoinMeetingButton call={call} label="Attend call" /></div>)}</div></div>}
+    {details && <ActivityDetails activity={details} onClose={() => setDetails(null)} />}
   </section>;
 }

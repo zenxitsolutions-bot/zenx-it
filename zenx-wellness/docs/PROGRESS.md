@@ -883,3 +883,11 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-08: Unified 33 portal pages with shared full-width responsive spacing, toolbar styling, wrapping tabs, responsive client/report/package cards and readable chat bubbles.
 
 - 2026-12-08: Added designed page introductions with green accent borders, subtle curved backgrounds, elevated tabs/cards and a comfortable 1480px content limit.
+
+- 2026-12-08: Redesigned client activities with dedicated Meals/Activities tabs, a day picker, completion summary and activity cards with direct video links and compact feedback controls.
+
+- 2026-12-08: Matched the client Meals tab to Activities with shared date controls, daily/plan progress, meal card grids and recipe-detail dialogs.
+
+- 2026-12-08: Applied the approved meal/activity mockup style across portal roles: botanical headers, serif titles, forest active tabs, sage navigation and white outlined controls.
+
+- 2026-12-08: Added six optimized local activity photos with category fallbacks and a dedicated supported-back-leg-lift image in the activity library, details and client cards.
