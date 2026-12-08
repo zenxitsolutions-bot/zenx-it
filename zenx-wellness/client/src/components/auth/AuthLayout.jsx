@@ -1,11 +1,37 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { Leaf, Sparkles, Sun } from 'lucide-react';
+import { chooseMotivation } from '@/lib/motivations';
+
+const WELLNESS_PHOTOS = [
+  '/images/auth/gym.webp',
+  '/images/auth/doctor.webp',
+  '/images/auth/family.webp',
+  '/images/auth/food-breakfast.webp',
+  '/images/auth/food-bowl.webp',
+  '/images/auth/food-fruit.webp',
+];
 
 // `company` is the tenant whose slug-scoped login page this is (null/undefined on the bare /login,
 // which stays ZenX Dietitian-branded). Only the two wordmarks change — the panel's copy is the product's
 // own product voice, not something a customer's branding should be pasted over.
 export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
   const brand = company?.name ?? 'ZenX Dietitian';
+  const [photo] = useState(() => {
+    let previous;
+    try { previous = sessionStorage.getItem('zenx-last-wellness-photo'); } catch { /* Storage is optional. */ }
+    const choices = WELLNESS_PHOTOS.filter((src) => src !== previous);
+    return choices[Math.floor(Math.random() * choices.length)];
+  });
+  const [motivation] = useState(() => {
+    let previous;
+    try { previous = sessionStorage.getItem('zenx-last-motivation'); } catch { /* Storage is optional. */ }
+    return chooseMotivation(previous);
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('zenx-last-motivation', motivation); } catch { /* Storage is optional. */ }
+    try { sessionStorage.setItem('zenx-last-wellness-photo', photo); } catch { /* Storage is optional. */ }
+  }, [motivation, photo]);
   return (
     <div className="grid min-h-screen min-[1050px]:grid-cols-2">
       <div className="relative flex flex-col justify-center overflow-hidden bg-mist px-6 py-12 sm:px-12">
@@ -45,6 +71,11 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
       </div>
 
       <div className="relative hidden min-[1050px]:flex flex-col justify-between overflow-hidden bg-forest-2 px-12 py-12 text-white">
+        <picture className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <source media="(min-width: 1050px)" srcSet={photo} />
+          <img alt="" className="h-full w-full object-cover object-[center_30%]" decoding="async" />
+        </picture>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-2/95 via-forest-2/65 to-forest-2/40" aria-hidden="true" />
         <div
           className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-coral/15"
           aria-hidden="true"
@@ -64,13 +95,12 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
           )}
         </span>
 
-        <blockquote className="relative">
+        <div className="relative">
           <Sparkles className="mb-4 size-8 text-brand-2" aria-hidden="true" />
           <p className="font-display text-3xl leading-snug text-white">
-            “A routine I actually love — more energy for my kids, and for myself.”
+            {motivation}
           </p>
-          <footer className="mt-4 text-sm text-white/80">Priya S., down 8 kg, up in confidence</footer>
-        </blockquote>
+        </div>
 
         <div className="relative flex items-center gap-6 text-sm text-white/80">
           <span className="flex items-center gap-1.5">
