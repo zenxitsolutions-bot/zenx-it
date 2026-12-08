@@ -1,4 +1,5 @@
 import express from 'express';
+import { billingRouter } from './routes/billing.routes.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -9,6 +10,7 @@ import { createApiRateLimiter } from './middleware/apiRateLimit.js';
 import { env } from './config/env.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
+import { activityRouter } from './routes/activity.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { userRouter } from './routes/user.routes.js';
 import { enquiryRouter } from './routes/enquiry.routes.js';
@@ -61,9 +63,11 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use(contactPrivacy);
 
 app.use('/api/auth', authRouter);
+app.use('/api/billing', billingRouter);
 app.use('/api/users', userRouter);
 app.use('/api/enquiries', enquiryRouter);
 app.use('/api/plans', planRouter);
+app.use('/api/activities', activityRouter);
 app.use('/api/program-plans', programPlanRouter);
 app.use('/api/recipes', recipeRouter);
 app.use('/api/calls', callRouter);

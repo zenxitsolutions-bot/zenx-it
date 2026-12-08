@@ -1,3 +1,4 @@
+import { withBillingFlag } from '../services/billingService.js';
 import jwt from 'jsonwebtoken';
 import {
   findUserByEmail,
@@ -113,7 +114,7 @@ export const login = asyncHandler(async (req, res) => {
 
   await touchLastLogin(user.id);
   const accessToken = await issueTokens(res, user);
-  res.json({ user: toClientShape(await hydrateUserPermissions(user), ['passwordHash']), accessToken });
+  res.json({ user: toClientShape(await withBillingFlag(await hydrateUserPermissions(user)), ['passwordHash']), accessToken });
 });
 
 // Verifies the short-lived SSO token admin-server's issueHandoffToken signs (see the claim-shape
@@ -228,7 +229,7 @@ export const handoff = asyncHandler(async (req, res) => {
     throw error;
   }
   for (const args of pendingCookies) res.cookie(...args);
-  res.json({ user: toClientShape(await hydrateUserPermissions(user), ['passwordHash']), accessToken });
+  res.json({ user: toClientShape(await withBillingFlag(await hydrateUserPermissions(user)), ['passwordHash']), accessToken });
 });
 
 export const refresh = asyncHandler(async (req, res) => {
@@ -279,7 +280,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   });
   await revokeAccountSessions('wellness', user.id);
   const accessToken = await issueTokens(res, user);
-  res.json({ user: toClientShape(await hydrateUserPermissions(user), ['passwordHash']), accessToken });
+  res.json({ user: toClientShape(await withBillingFlag(await hydrateUserPermissions(user)), ['passwordHash']), accessToken });
 });
 
 // Always responds the same way regardless of whether the email is registered or the send

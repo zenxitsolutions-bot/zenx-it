@@ -19,6 +19,7 @@ test('live authorization uses fresh account/session/company state and fails clos
   let clock = 1000;
   let failed = false;
   const guard = createLiveSessionGuard(req, {
+    getBilling: async () => ({ restricted: false }),
     now: () => clock,
     findUser: async () => { if (failed) throw new Error('database unavailable'); return user; },
     findCompany: async () => company,
@@ -59,6 +60,7 @@ test('simultaneous events share only the current in-flight authorization check',
   let release;
   let reads = 0;
   const guard = createLiveSessionGuard(req, {
+    getBilling: async () => ({ restricted: false }),
     now: () => 1000,
     findUser: () => { reads++; return new Promise((resolve) => { release = () => resolve(user); }); },
     sessionActive: async () => true,
@@ -100,6 +102,10 @@ test('active SSE closes on heartbeat revocation and scheduled access-token expir
   t.mock.method(globalThis, 'clearInterval', () => {});
   t.mock.method(globalThis, 'setTimeout', (callback, delay) => { assert.ok(delay > 0 && delay <= 60_000); expiry = callback; return 11; });
   t.mock.method(globalThis, 'clearTimeout', () => {});
+  t.mock.method(pool, 'execute', async (sql) => {
+    if (sql.includes('FROM client_billing')) return [[]];
+    throw new Error('Unexpected billing query');
+  });
   t.mock.method(pool, 'query', async (sql) => {
     if (sql.includes('FROM users u')) return [[{ id: 'client', role: 'client', company_id: 'company', account_status: 'active', password_hash: 'synthetic-original-hash' }]];
     if (sql.includes('FROM auth_sessions')) return [active ? [{ id: 'session' }] : []];
@@ -130,4 +136,16 @@ test('active SSE closes on heartbeat revocation and scheduled access-token expir
   await second.complete;
   assert.equal(second.res.writableEnded, true);
   assert.equal(isUserOnline('client'), false);
+});
+
+test('an existing live connection loses access when payment becomes overdue', async () => {
+  const { req, user } = fixture();
+  let restricted = false;
+  const guard = createLiveSessionGuard(req, {
+    now: () => 1000, findUser: async () => user, sessionActive: async () => true,
+    findCompany: async () => ({ status: 'ACTIVE' }), getBilling: async () => ({ restricted }),
+  });
+  assert.equal(await guard(), true);
+  restricted = true;
+  assert.equal(await guard(), false);
 });

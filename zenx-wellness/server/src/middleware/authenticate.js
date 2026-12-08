@@ -1,4 +1,5 @@
 import { verifyAccessToken } from '../utils/jwt.js';
+import { withBillingFlag } from '../services/billingService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { findUserById } from '../models/User.js';
 import { findCompanyById } from '../models/Company.js';
@@ -44,7 +45,12 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     }
   }
 
-  req.user = await hydrateUserPermissions(user);
+  req.user = await withBillingFlag(await hydrateUserPermissions(user));
+  if (req.user.billingRestricted) {
+    const allowed = (req.method === 'GET' && ['/api/billing/me', '/api/auth/me'].includes(req.originalUrl.split('?')[0]))
+      || (req.method === 'POST' && req.originalUrl.split('?')[0] === '/api/auth/change-password');
+    if (!allowed) throw ApiError.forbidden('Payment required to restore access', { code: 'PAYMENT_REQUIRED' });
+  }
   req.authSession = { id: payload.sid, kind: 'wellness', accountId: user.id, companyId: user.companyId };
   req.accessTokenExpiresAt = payload.exp * 1000;
   next();

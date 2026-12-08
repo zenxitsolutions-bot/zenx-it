@@ -22,6 +22,7 @@ const ClientProgressTab = lazyNamed(() => import('./ClientProgressTab'), 'Client
 const ClientMealsTab = lazyNamed(() => import('./ClientMealsTab'), 'ClientMealsTab');
 const ClientCallsTab = lazyNamed(() => import('./ClientCallsTab'), 'ClientCallsTab');
 const ClientNotesTab = lazyNamed(() => import('./ClientNotesTab'), 'ClientNotesTab');
+const ClientBillingPanel = lazyNamed(() => import('../billing/ClientBillingPanel'), 'ClientBillingPanel');
 const ConsultationScheduleTab = lazyNamed(
   () => import('../shared/ConsultationScheduleTab'),
   'ConsultationScheduleTab'
@@ -78,14 +79,16 @@ export function ClientProfileScreen() {
           {resetOpen && <ResetUserPasswordDialog open onOpenChange={setResetOpen} user={client} />}
 
           <Tabs defaultValue="overview">
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="progress">Progress</TabsTrigger>
               {hasPermission(user, 'diet_plans.view') && <TabsTrigger value="meals">Meal plans</TabsTrigger>}
               {hasPermission(user, 'calls.view') && <TabsTrigger value="calls">Calls</TabsTrigger>}
               <TabsTrigger value="notes">Notes</TabsTrigger>
+              {hasPermission(user, 'payments.view') && <TabsTrigger value="payments">Payments</TabsTrigger>}
               {hasPermission(user, 'calls.manage') && <TabsTrigger value="settings">Settings</TabsTrigger>}
             </TabsList>
+            {hasPermission(user, 'payments.view') && <TabsContent value="payments" className="mt-4"><Suspense fallback={TAB_FALLBACK}><ClientBillingPanel clientId={client._id} /></Suspense></TabsContent>}
 
             <TabsContent value="overview" className="mt-4">
               <Suspense fallback={TAB_FALLBACK}>

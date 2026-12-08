@@ -47,6 +47,7 @@ test('participant photos enforce authentication, relationships, and company boun
     throw new Error(`Unexpected database query: ${sql}`);
   });
   t.mock.method(pool, 'execute', async (sql, params) => {
+    if (sql.includes('FROM client_billing')) return [[]];
     if (sql.startsWith('SELECT image, mime_type FROM user_photos')) {
       photoReads.push(params[0]);
       return [[photos.get(params[0])].filter(Boolean)];

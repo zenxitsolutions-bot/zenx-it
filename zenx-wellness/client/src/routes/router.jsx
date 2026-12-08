@@ -25,6 +25,7 @@ const UnauthorizedPage = lazyNamed(() => import('@/pages/UnauthorizedPage'), 'Un
 const PortalLayout = lazyNamed(() => import('@/layouts/PortalLayout'), 'PortalLayout');
 const OverviewPage = lazyNamed(() => import('@/pages/app/OverviewPage'), 'OverviewPage');
 const MealsPage = lazyNamed(() => import('@/pages/app/MealsPage'), 'MealsPage');
+const PaymentsPage = lazyNamed(() => import('@/pages/app/PaymentsPage'), 'PaymentsPage');
 const ProgressPage = lazyNamed(() => import('@/pages/app/ProgressPage'), 'ProgressPage');
 const CallsPage = lazyNamed(() => import('@/pages/app/CallsPage'), 'CallsPage');
 const MessagesPage = lazyNamed(() => import('@/pages/app/MessagesPage'), 'MessagesPage');
@@ -36,6 +37,7 @@ const DietitianProfilePage = lazyNamed(() => import('@/pages/app/DietitianProfil
 const PlanPage = lazyNamed(() => import('@/pages/app/PlanPage'), 'PlanPage');
 const SavedWeeklyPlansPage = lazyNamed(() => import('@/pages/app/SavedWeeklyPlansPage'), 'SavedWeeklyPlansPage');
 const PlansPage = lazyNamed(() => import('@/pages/app/PlansPage'), 'PlansPage');
+const ActivitiesPage = lazyNamed(() => import('@/pages/app/ActivitiesPage'), 'ActivitiesPage');
 const RecipesPage = lazyNamed(() => import('@/pages/app/RecipesPage'), 'RecipesPage');
 const RecipeDetailPage = lazyNamed(() => import('@/pages/app/RecipeDetailPage'), 'RecipeDetailPage');
 const EnquiriesPage = lazyNamed(() => import('@/pages/app/EnquiriesPage'), 'EnquiriesPage');
@@ -111,6 +113,7 @@ export const router = createBrowserRouter([
                       { index: true, element: <Navigate to="overview" replace /> },
                       guarded('overview', <OverviewPage />),
                       guarded('meals', <MealsPage />),
+                      guarded('payments', <PaymentsPage />),
                       guarded('progress', <ProgressPage />),
                       guarded('calls', <CallsPage />),
                       guarded('messages', <MessagesPage />),
@@ -136,6 +139,7 @@ export const router = createBrowserRouter([
                         children: [{ path: 'saved-plans', element: <SavedWeeklyPlansPage /> }],
                       },
                       guarded('plans', <PlansPage />),
+                      guarded('activities', <ActivitiesPage />),
                       guarded('recipes', <RecipesPage />),
                       {
                         element: <RoleRoute roles={ROUTE_ROLES.recipes} />,

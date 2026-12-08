@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Outlet } from 'react-router-dom';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Sidebar } from '@/components/portal/shared/Sidebar';
@@ -27,8 +28,10 @@ function PortalLive() {
 }
 
 export function PortalLayout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  if (user.billingRestricted) return <div className="min-h-screen bg-background"><header className="flex items-center justify-between border-b border-line bg-card p-5"><strong>{user.name} · Payments</strong><Button variant="outline" onClick={logout}>Sign out</Button></header><main><Outlet /></main></div>;
 
   return (
     <PresenceProvider>

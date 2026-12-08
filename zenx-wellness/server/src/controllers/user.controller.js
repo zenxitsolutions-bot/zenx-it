@@ -1,3 +1,4 @@
+import { createBillingSetup } from '../services/billingService.js';
 import {
   listUsers as queryUsers,
   findUserById,
@@ -256,6 +257,7 @@ export const createUser = asyncHandler(async (req, res) => {
       companySlug: req.user.companySlug,
     }, conn);
     await assignInitialPermissions(req.user, created, conn);
+    await createBillingSetup(req, created, req.body.billing, conn);
     return created;
   });
 

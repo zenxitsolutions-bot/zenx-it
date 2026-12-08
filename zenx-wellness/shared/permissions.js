@@ -7,6 +7,10 @@ const define = (key, label, group, roles = staff, dietitian = true, requires = [
 });
 
 export const PERMISSION_DEFINITIONS = [
+  define('payments.view', 'View client payments', 'Payments', staff, false, ['clients.view']),
+  define('payments.manage', 'Set fees and record payments', 'Payments', staff, false, ['payments.view']),
+  define('payments.automation', 'Manage automatic payment deactivation', 'Payments', staff, false, ['payments.view']),
+  define('payments.access', 'Manually activate/deactivate payment access', 'Payments', staff, false, ['payments.view']),
   define('contact.view_email', 'See email addresses', 'Contact details'),
   define('contact.view_phone', 'See phone numbers', 'Contact details'),
   define('clients.view', 'View clients', 'Clients'),
@@ -21,6 +25,10 @@ export const PERMISSION_DEFINITIONS = [
   define('diet_plans.edit', 'Create and edit diet plans', 'Diet plans', staff, true, ['diet_plans.view']),
   define('diet_plans.publish', 'Publish diet plans', 'Diet plans', staff, true, ['diet_plans.view']),
   define('diet_plans.delete', 'Delete diet plans', 'Diet plans', staff, true, ['diet_plans.view']),
+  define('activities.view', 'View activity library', 'Exercise and yoga'),
+  define('activities.manage', 'Create and edit activities', 'Exercise and yoga', staff, true, ['activities.view']),
+  define('activity_plans.view', 'View client activity plans', 'Exercise and yoga', staff, true, ['clients.view']),
+  define('activity_plans.manage', 'Assign and remove client activities', 'Exercise and yoga', staff, true, ['activity_plans.view','activities.view']),
   define('recipes.view', 'View recipe library', 'Recipes'),
   define('recipes.manage', 'Create and edit custom recipes', 'Recipes', staff, true, ['recipes.view']),
   define('reports.view', 'View client reports', 'Reports', staff, true, ['clients.view']),

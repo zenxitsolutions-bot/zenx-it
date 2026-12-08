@@ -1,0 +1,35 @@
+import { useMemo, useState } from 'react';
+import { useBillingOverview } from '@/hooks/useBilling';
+import { ClientBillingPanel } from './ClientBillingPanel';
+import { PaymentRows } from './PaymentRows';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+
+export function StaffPaymentsScreen() {
+  const { data, isLoading, isError, refetch } = useBillingOverview();
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(null);
+  const clients = useMemo(() => (data?.clients ?? []).filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())), [data, search]);
+  const pastDue = clients.filter((c) => c.pastDue).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+  const upcoming = clients.filter((c) => c.configured && c.remainingMinor > 0 && c.dueDate && !c.pastDue).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+  const history = (data?.history ?? []).filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const selectedClient = data?.clients.find((c) => c.id === selected);
+  return <div className="mx-auto max-w-6xl space-y-5 p-6 md:p-9">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl text-forest">Payments</h1><p className="text-sm text-muted-foreground">Client balances, due payments and payment history.</p></div><Button variant="outline" onClick={() => refetch()}>Refresh</Button></div>
+    {isLoading ? <p>Loading payments...</p> : isError ? <p role="alert">Could not load payments. Please try Refresh.</p> : <>
+      <Input aria-label="Search payments by client name" placeholder="Search client name..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Tabs defaultValue="past-due">
+        <TabsList className="h-auto flex-wrap"><TabsTrigger value="past-due">Past due ({pastDue.length})</TabsTrigger><TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger><TabsTrigger value="history">Payment history</TabsTrigger><TabsTrigger value="all">All clients ({clients.length})</TabsTrigger></TabsList>
+        <TabsContent value="past-due"><p className="mb-3 text-sm text-muted-foreground">Unpaid balances after the due date. Access can remain active during grace days or a manual override.</p><PaymentRows rows={pastDue} onSelect={setSelected} empty="No past-due payments." /></TabsContent>
+        <TabsContent value="upcoming"><p className="mb-3 text-sm text-muted-foreground">Unpaid balances due today or later, with the nearest dates first.</p><PaymentRows rows={upcoming} onSelect={setSelected} empty="No upcoming payments. Set a due date in a client's payment details." /></TabsContent>
+        <TabsContent value="history"><p className="mb-3 text-sm text-muted-foreground">Most recent {data.historyLimit} receipts. Open a client to see their full history.</p><PaymentRows rows={history} history onSelect={setSelected} empty="No payments recorded yet." /></TabsContent>
+        <TabsContent value="all"><PaymentRows rows={clients} onSelect={setSelected} empty="No matching clients." /></TabsContent>
+      </Tabs>
+      <Dialog open={Boolean(selectedClient)} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{selectedClient?.name}</DialogTitle><DialogDescription>Choose a tab to view or manage payments.</DialogDescription></DialogHeader>{selectedClient && <ClientBillingPanel key={selected} clientId={selected} />}</DialogContent>
+      </Dialog>
+    </>}
+  </div>;
+}

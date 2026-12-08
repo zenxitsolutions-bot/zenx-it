@@ -1,3 +1,4 @@
+import { ClientDailyActivities } from '@/components/portal/activities/ClientDailyActivities';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -55,7 +56,7 @@ export function MealsScreen() {
       <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Made to nourish your week</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-forest">This week's meals</h1>
+          <h1 className="mt-1.5 text-3xl font-semibold text-forest">My daily plan</h1>
           <p className="mt-1.5 text-muted-foreground">
             {plan
               ? `${plan.title} · ${formatCalendarDate(plan.week)} – ${formatCalendarDate(plan.weekEnd)}`
@@ -64,6 +65,8 @@ export function MealsScreen() {
         </div>
         {plan ? <DownloadPlanPdfButton planId={plan._id} /> : null}
       </div>
+
+      <ClientDailyActivities date={selectedDay || toLocalCalendarDate()} onDateChange={setSelectedDay} />
 
       {isLoading ? (
         <div className="grid gap-3">

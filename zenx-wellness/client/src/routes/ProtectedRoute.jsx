@@ -28,5 +28,8 @@ export function ProtectedRoute() {
     return <Navigate to={changePasswordPath} replace />;
   }
 
+  if (user.billingRestricted && !user.mustChangePassword && location.pathname !== `/${user.companySlug}/app/payments`) {
+    return <Navigate to={`/${user.companySlug}/app/payments`} replace />;
+  }
   return <Outlet />;
 }

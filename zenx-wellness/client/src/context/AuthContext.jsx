@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { setAccessToken, getAccessToken, getAuthGeneration, beginAuthTransition, canRefreshSession } from '../api/tokenStore';
-import { onPasswordChangeRequired, onSessionEnded } from '../api/authEvents';
+import { onPasswordChangeRequired, onSessionEnded, onBillingRequired } from '../api/authEvents';
 import { loginRequest, handoffRequest, changePasswordRequest, logoutRequest, meRequest, refreshRequest } from '../api/auth.api';
 import { useDeviceNotifications } from '../hooks/useDeviceNotifications';
 import { useBrowserTimezone } from '../hooks/useBrowserTimezone.js';
@@ -22,6 +22,7 @@ export function AuthProvider({ children }) {
   const acceptUser = useCallback((nextUser, generation) => {
     if (generation !== getAuthGeneration()) return false;
     if (accountIdentity(userRef.current) !== accountIdentity(nextUser)
+      || Boolean(userRef.current?.billingRestricted) !== Boolean(nextUser?.billingRestricted)
       || permissionIdentity(userRef.current) !== permissionIdentity(nextUser)) clearPrivateCache(queryClient);
     userRef.current = nextUser;
     setUser(nextUser);
@@ -38,6 +39,10 @@ export function AuthProvider({ children }) {
   }, [queryClient]);
 
   useEffect(() => onSessionEnded(() => startTransition()), [startTransition]);
+  useEffect(() => onBillingRequired(() => {
+    const generation = getAuthGeneration();
+    meRequest().then(({ user }) => acceptUser(user, generation)).catch(() => {});
+  }), [acceptUser]);
 
   useEffect(() => {
     if (!user || user.mustChangePassword
@@ -134,7 +139,7 @@ export function AuthProvider({ children }) {
 }
 
 function AuthProviderInner({ user, isLoading, login, completeHandoff, changePassword, logout, updateUser, children }) {
-  useDeviceNotifications(Boolean(user));
+  useDeviceNotifications(Boolean(user) && !user.billingRestricted);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, completeHandoff, changePassword, logout, updateUser }}>

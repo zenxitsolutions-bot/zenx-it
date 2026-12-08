@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { getAccessToken, setAccessToken, getAuthGeneration, getAuthSignal, canRefreshSession } from './tokenStore';
-import { notifyPasswordChangeRequired, notifySessionEnded } from './authEvents';
+import { notifyPasswordChangeRequired, notifySessionEnded, notifyBillingRequired } from './authEvents';
 
 // Every server route is mounted under /api. Tolerate a bare host, a trailing slash, or an
 // already-correct /api suffix so a mis-set VITE_API_URL (common across staging/prod) doesn't
@@ -82,6 +82,7 @@ axiosClient.interceptors.response.use(
   async (error) => {
     const { config, response } = error;
     if (!config || config._authGeneration !== getAuthGeneration()) throw new axios.CanceledError('Session changed');
+    if (response?.status === 403 && response.data?.details?.code === 'PAYMENT_REQUIRED') notifyBillingRequired();
     if (response?.status === 403 && response.data?.error === 'Password change required before continuing') {
       notifyPasswordChangeRequired();
     }

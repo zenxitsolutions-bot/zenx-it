@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { billingSetupSchema } from './billing.schema.js';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { PLAN_DURATIONS } from '../constants/planDurations.js';
 import { DIET_PREFERENCES } from '../constants/dietPreferences.js';
@@ -126,6 +127,7 @@ export const resetUserPasswordSchema = z.object({
 
 export const createUserSchema = z
   .object({
+    billing: billingSetupSchema.optional(),
     name: z.string().min(1),
     email,
     password: z.string().min(8),

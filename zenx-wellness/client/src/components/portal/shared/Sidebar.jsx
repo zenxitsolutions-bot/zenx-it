@@ -1,5 +1,7 @@
+import { AdminSidebarGroups } from './AdminSidebarGroups';
+import { SidebarNavItem } from './SidebarNavItem';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessageCount } from '@/hooks/useMessages';
@@ -61,41 +63,8 @@ export function Sidebar({ onNavigate }) {
         )}
       </div>
 
-      <nav className="grid min-h-0 flex-1 auto-rows-max gap-0.5 overflow-y-auto">
-        {items.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={`/${user.companySlug}${to}`}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
-                isActive
-                  ? 'bg-sidebar-hover text-forest shadow-none'
-                  : 'text-sidebar-text hover:bg-sidebar-hover hover:text-forest'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{label}</span>
-                {to === '/app/messages' && (user.role === 'admin' ? supportUnreadCount : unreadCount) > 0 && (
-                  <span
-                    className={`ml-auto grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${
-                      isActive ? 'bg-forest/10 text-forest' : 'bg-sage text-sidebar-text'
-                    }`}
-                  >
-                    {(user.role === 'admin' ? supportUnreadCount : unreadCount) > 9
-                      ? '9+'
-                      : user.role === 'admin'
-                        ? supportUnreadCount
-                        : unreadCount}
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+      <nav aria-label="Main navigation" className="grid min-h-0 flex-1 auto-rows-max gap-0.5 overflow-y-auto">
+        {user.role === 'admin' ? <AdminSidebarGroups items={items} companySlug={user.companySlug} onNavigate={onNavigate} unreadCount={supportUnreadCount} /> : items.map((item)=><SidebarNavItem key={item.to} item={item} companySlug={user.companySlug} onNavigate={onNavigate} unreadCount={unreadCount} />)}
       </nav>
 
       <SidebarAccountFooter />

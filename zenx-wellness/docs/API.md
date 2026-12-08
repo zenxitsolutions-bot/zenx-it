@@ -735,3 +735,55 @@ Fresh installs include this additive table in schema.sql.
 Dashboard GET/HEAD requests have a separate allowance of 120 requests per minute per verified signed-in user; anonymous or invalid-token reads share an IP allowance. POST/PUT/PATCH/DELETE retain the existing 300 requests per 15 minutes per IP. Background reads no longer consume the login/write allowance. Existing stricter enquiry and password-reset limits are unchanged. Limited responses return HTTP 429 with Retry-After and standard rate-limit headers.
 
 Profile photo endpoints GET/PUT/DELETE /api/users/me/photo also support dietitians. Images remain private to the authenticated owner; the existing 2 MB JPEG/PNG/WebP validation applies. Dietitian phone updates use existing PATCH /api/users/me validation.
+
+
+## Exercise and yoga activities (2026-12-08)
+
+All routes use /api/activities and require authentication and an active, password-ready account.
+Company identity always comes from the session. Staff require the listed capability; clients can only read or update their own assignments.
+
+| Method / path | Access | Behaviour |
+|---|---|---|
+| GET / | Staff: activities.view | Shared starters and this company's custom library |
+| POST / | Staff: activities.manage | Create a company-owned reusable activity |
+| PUT /:id | Staff: activities.manage | Edit this company's custom activity; shared/cross-company IDs return 404 |
+| GET /assignments?client=&from=&to= | Staff: activity_plans.view; client self-service | Date range <= 366 days; dietitians restricted to assigned clients; client query parameter ignored for client callers |
+| POST /assignments | Staff: activities.view and activity_plans.manage | Assign activityId to client on 1?90 dates with time, target, sets, notes; duplicate assignments skipped atomically |
+| PATCH /assignments/:id/status | Owning client only | planned, completed, skipped or uncomfortable, with optional feedback |
+| DELETE /assignments/:id | Staff: activity_plans.manage | Remove a scoped client's assignment |
+
+Activity fields: name, category (Exercise/Yoga/Stretching/Breathing/Weights/Gym Training/Stress Relief), difficulty, instructions,
+equipment, precautions, alternatives, optional HTTPS imageUrl/videoUrl, targetType
+(minutes/repetitions/seconds), target (1?1440) and sets (1?20).
+Assignments preserve activity snapshots plus client-specific targets; edits to library entries leave existing assignments unchanged.
+Activity dates and times describe the client's local daily routine. Saving an assignment makes it visible immediately and is separate from meal-plan publication.
+Run npm run db:migrate in server before deploying the API. This creates wellness_activities and wellness_activity_assignments and synchronizes 55 shared activities idempotently.
+
+Activity library taxonomy: optional focus array (Muscle building, Mobility, Stress relief, General fitness) and muscleGroups array (Full body, Upper body, Lower body, Chest, Back, Shoulders, Arms, Legs, Core). These are stored with the definition and assignment snapshot.
+
+## Client billing (2026-12-08)
+
+Amounts use integer minor units (INR 125.50 = 12550). Supported currencies: INR, USD, GBP, EUR, AED.
+Authenticated clients can GET /api/billing/me. Staff use /api/billing/clients/:clientId and must belong to the same company; dietitians can access only assigned clients.
+
+| Method | Path suffix | Capability | Purpose |
+| --- | --- | --- | --- |
+| GET | /clients/:clientId | payments.view | Fee, balance, status, history and access settings |
+| PUT | /clients/:clientId | payments.manage | totalMinor, currency, dueDate (YYYY-MM-DD or null), timezone, paymentLink (HTTPS or empty), staffNote, clientNote |
+| POST | /clients/:clientId/receipts | payments.manage | amountMinor, method (UPI/Card/Bank transfer/Cash/Other), paidOn, reference, note |
+| POST | /clients/:clientId/receipts/:receiptId/void | payments.manage | Required reason; preserves original receipt |
+| PATCH | /clients/:clientId/automation | payments.automation | autoDeactivate, graceDays (0-365); enabling requires dueDate |
+| PATCH | /clients/:clientId/access | payments.access | override (active/inactive/null), until (date/null), required private reason |
+
+All suffixes above are under /api/billing. All four staff permissions default off for dietitians and are configurable through Team permissions. Mutations recheck current actor permissions and client ownership under account transaction locks. Receipts serialize against the balance; overpayment, totals below paid amount and currency changes after any receipt are rejected. Config, receipt, void and access changes are audited.
+
+POST /api/users accepts optional billing: {config, automation?, initialPayment?} for client creation. It is saved in the same transaction as the account; unauthorized or invalid setup rolls everything back. Config and receipt fields match the endpoints above.
+
+Status is Pending, Partially paid or Paid. Automatic restriction applies only to a positive remaining balance after the whole due date plus grace days ends in the configured billing timezone. An active override wins through its optional end date (inclusive); no end date means until staff change it. A manual inactive override remains paused even after payment. Billing never overrides suspension or program expiry.
+
+Billing access is evaluated on authenticated requests and live-message delivery/heartbeats; it does not rewrite users.account_status. Restricted clients can sign in, refresh, change password, sign out, GET /auth/me and GET /billing/me; other authenticated APIs return 403 with details.code PAYMENT_REQUIRED. Their UI displays only payments and sign-out. Client responses omit staff notes, receipt references/private notes, void reasons and access-override details.
+
+Payment links open an external checkout; there is no provider webhook. Staff record confirmed receipts manually. Marking paid restores payment access unless a manual inactive override or another account restriction applies.
+
+### Staff payment overview
+GET /api/billing/overview requires payments.view and a staff role. Returns clients (including those without billing setup) and the latest 500 receipts. Admin scope is the current company; dietitian scope is assigned clients only. No private notes/references are included. pastDue uses the due date in the billing timezone, independently of grace days or manual access overrides. Individual client endpoints retain full payment history.

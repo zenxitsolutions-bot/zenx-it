@@ -1,5 +1,8 @@
 let passwordChangeRequiredHandler = null;
 let sessionEndedHandler = null;
+let billingRequiredHandler = null;
+export function onBillingRequired(handler) { billingRequiredHandler = handler; return () => { if (billingRequiredHandler === handler) billingRequiredHandler = null; }; }
+export function notifyBillingRequired() { billingRequiredHandler?.(); }
 
 export function onSessionEnded(handler) {
   sessionEndedHandler = handler;

@@ -859,3 +859,21 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-09-24: Prepared the full pending release for Git main with 452 passing tests, three successful frontend builds and secret/artifact checks. See [release work log](worklog/2026-09-24.md#session-2--git-release-preparation).
 - 2026-09-24: Added trusted ZenX company main-admin recognition, approved sole-legacy-admin reconciliation, protected ownership and identity linking, with 521 passing relevant tests. See [ownership work log](worklog/2026-09-24.md#session-3--zenx-created-company-main-admin-access).
 - 2026-09-24: Prepared main-admin recognition for the user-requested Git main push after checking remote alignment. See [publication log](worklog/2026-09-24.md#session-4--publish-main-admin-recognition).
+
+- 2026-12-08: Added Activity Library, exercise/yoga planning and client daily activity tracking. See [work log](worklog/2026-12-08.md).
+
+- 2026-12-08: Expanded Activity Library to 32 starters with three simple steps each. See [work log](worklog/2026-12-08.md#session-2--more-activities-and-simpler-instructions).
+
+- 2026-12-08: Linked YouTube demonstrations to 16 activities, including existing assignments with missing links. See [work log](worklog/2026-12-08.md#session-3--activity-video-links).
+
+- 2026-12-08: Expanded to 43 activities with 11 new video-led yoga, breathing and dumbbell activities. See [work log](worklog/2026-12-08.md#session-4--video-led-yoga-breathing-and-weight-activities).
+
+- 2026-12-08: Expanded to 55 activities with grouped muscle building, stretches, breathing, weights, gym training, yoga and stress relief. See [work log](worklog/2026-12-08.md#session-5--grouped-muscle-stretching-weights-and-gym-library).
+
+- 2026-12-08: Simplified the Dietitian app admin sidebar into five collapsible navigation groups. See [work log](worklog/2026-12-08.md#session-6--compact-grouped-admin-navigation).
+
+- 2026-12-08: Added optional client billing setup, partial-payment receipts/history, payment links, client payments, delegated billing permissions and automatic/manual payment access controls. See worklog/2026-12-08.md (Session 7).
+
+- 2026-12-08: Added a separate staff Payments menu with Past due, Upcoming, Payment history and All clients tabs, search and inline client payment management.
+
+- 2026-12-08: Simplified payment management into a compact client dialog with one tab visible at a time; removed stacked payment forms below the staff list.

@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import { authenticate } from '../middleware/authenticate.js';
+import { blockIfMustChangePassword } from '../middleware/blockIfMustChangePassword.js';
+import { authorize } from '../middleware/authorize.js';
+import { requirePermission } from '../middleware/permissions.js';
+import { validate } from '../middleware/validate.js';
+import { activitySchema, assignActivitySchema, activityRangeSchema, activityStatusSchema } from '../schemas/activity.schema.js';
+import * as controller from '../controllers/activity.controller.js';
+export const activityRouter = Router();
+activityRouter.use(authenticate,blockIfMustChangePassword);
+activityRouter.get('/assignments', requirePermission('activity_plans.view'), validate(activityRangeSchema,'query'),controller.assignments);
+activityRouter.post('/assignments', authorize('admin','dietitian'),requirePermission('activities.view','activity_plans.manage'),validate(assignActivitySchema),controller.assign);
+activityRouter.patch('/assignments/:id/status',authorize('client'),validate(activityStatusSchema),controller.setStatus);
+activityRouter.delete('/assignments/:id',authorize('admin','dietitian'),requirePermission('activity_plans.manage'),controller.remove);
+activityRouter.get('/',authorize('admin','dietitian'),requirePermission('activities.view'),controller.list);
+activityRouter.post('/',authorize('admin','dietitian'),requirePermission('activities.manage'),validate(activitySchema),controller.create);
+activityRouter.put('/:id',authorize('admin','dietitian'),requirePermission('activities.manage'),validate(activitySchema),controller.update);

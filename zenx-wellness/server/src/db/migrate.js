@@ -1,3 +1,4 @@
+import { STARTER_ACTIVITIES } from '../data/starterActivities.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -291,6 +292,17 @@ async function migrate() {
   console.log('[migrate] database connected');
   await conn.query(sql);
   console.log('[migrate] schema applied');
+  for (const {id, ...details} of STARTER_ACTIVITIES) {
+    await conn.query('INSERT INTO wellness_activities (id,company_id,created_by,name,details) VALUES (?,NULL,NULL,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name), details=VALUES(details)', [id,details.name,JSON.stringify(details)]);
+    if (details.videoUrl) {
+      await conn.query(`UPDATE wellness_activity_assignments
+        SET snapshot = JSON_SET(snapshot, '$.videoUrl', ?, '$.videoLabel', ?)
+        WHERE activity_id = ? AND (JSON_EXTRACT(snapshot, '$.videoUrl') IS NULL
+          OR JSON_UNQUOTE(JSON_EXTRACT(snapshot, '$.videoUrl')) = '')`,
+      [details.videoUrl,details.videoLabel || '',id]);
+    }
+  }
+
 
   // Before ALTERS: the `companies` ALTER below targets this table, and it must exist by the time
   // the first handoff upserts into it either way.

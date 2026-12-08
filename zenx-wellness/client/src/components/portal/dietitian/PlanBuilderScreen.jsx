@@ -1,3 +1,4 @@
+import { ActivityPlanner } from '@/components/portal/activities/ActivityPlanner';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -73,6 +74,7 @@ export function PlanBuilderScreen() {
   const [title, setTitle] = useState('');
   const [titleFocused, setTitleFocused] = useState(false);
   const [meals, setMeals] = useState([]);
+  const [planningTab, setPlanningTab] = useState('meals');
   const [planId, setPlanId] = useState(null);
   const [dietitianId, setDietitianId] = useState('');
   const [saveState, setSaveState] = useState('idle');
@@ -623,13 +625,13 @@ export function PlanBuilderScreen() {
     <div className="mx-auto max-w-6xl p-9">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-muted-foreground">Weekly diet schedule</p>
-          <h1 className="mt-1 text-3xl text-forest">Assign a weekly diet</h1>
+          <p className="text-muted-foreground">Weekly wellness schedule</p>
+          <h1 className="mt-1 text-3xl text-forest">Plan meals &amp; activities</h1>
           <p className="mt-1 text-muted-foreground">
             Set the client, timing, and meals — then drag recipes from the library into the plan.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        {planningTab === 'meals' && <div className="flex flex-wrap items-center gap-3">
           {saveState !== 'idle' && (
             <span className={saveState === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
               {SAVE_LABEL[saveState]}
@@ -697,7 +699,7 @@ export function PlanBuilderScreen() {
               Publish weekly plan →
             </Button>
           )}
-        </div>
+        </div>}
       </div>
 
       {clientsQuery.isLoading || recipesQuery.isLoading ? (
@@ -715,7 +717,7 @@ export function PlanBuilderScreen() {
           onDragCancel={() => setDraggingRecipe(null)}
           onDragEnd={handleDragEnd}
         >
-          <div className={cn('grid gap-5', (!publishedReadOnly || hasOpenSwap) && 'min-[1050px]:grid-cols-[minmax(0,1fr)_330px]')}>
+          <div className={cn('grid gap-5', planningTab === 'meals' && (!publishedReadOnly || hasOpenSwap) && 'min-[1050px]:grid-cols-[minmax(0,1fr)_330px]')}>
             <section className="rounded-card bg-white p-6 shadow-soft">
               {isEditingPublished && (
                 <p role="status" className="mb-4 rounded-lg bg-sage p-3 text-sm text-forest">
@@ -827,6 +829,11 @@ export function PlanBuilderScreen() {
                 </label>
               </div>
 
+              <div className="my-4 flex gap-2" role="tablist" aria-label="Weekly planning">
+                <Button type="button" role="tab" aria-selected={planningTab==='meals'} variant={planningTab==='meals'?'default':'outline'} onClick={()=>setPlanningTab('meals')}>Meals</Button>
+                {hasPermission(user,'activity_plans.view') && <Button type="button" role="tab" aria-selected={planningTab==='activities'} variant={planningTab==='activities'?'default':'outline'} onClick={()=>setPlanningTab('activities')}>Exercise &amp; Yoga</Button>}
+              </div>
+              {planningTab === 'activities' ? <ActivityPlanner key={clientId+'|'+week+'|'+weekEnd} client={clientId} dates={planDates} /> : <>
               {planDates.length > 0 && (
                 <div className="border-b border-line py-4">
                   <DayTabs weekStart={week} weekEnd={weekEnd} selectedDay={activeDay} onSelect={setSelectedDay} />
@@ -919,9 +926,10 @@ export function PlanBuilderScreen() {
                   })}
                 </div>
               )}
+              </>}
             </section>
 
-            {canManagePlan && hasPermission(user, 'recipes.view') && (!publishedReadOnly || hasOpenSwap) && <RecipeRail recipes={recipes} client={selectedClient} />}
+            {planningTab === 'meals' && canManagePlan && hasPermission(user, 'recipes.view') && (!publishedReadOnly || hasOpenSwap) && <RecipeRail recipes={recipes} client={selectedClient} />}
           </div>
           <DragOverlay modifiers={[snapCenterToCursor]} dropAnimation={null} zIndex={80}>
             {draggingRecipe ? <RecipeDragPreview recipe={draggingRecipe} className="cursor-grabbing" /> : null}

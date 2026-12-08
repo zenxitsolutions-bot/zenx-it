@@ -687,3 +687,66 @@ CREATE TABLE IF NOT EXISTS permission_audit (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY idx_permission_audit_company (company_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE IF NOT EXISTS wellness_activities (
+ id VARCHAR(36) PRIMARY KEY, company_id VARCHAR(36) NULL, created_by VARCHAR(36) NULL,
+ name VARCHAR(160) NOT NULL, details JSON NOT NULL,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+ KEY idx_activity_company (company_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS wellness_activity_assignments (
+ id VARCHAR(36) PRIMARY KEY, company_id VARCHAR(36) NOT NULL, client_id VARCHAR(36) NOT NULL,
+ assigned_by VARCHAR(36) NOT NULL, activity_id VARCHAR(36) NOT NULL,
+ activity_date DATE NOT NULL, activity_time TIME NOT NULL, snapshot JSON NOT NULL,
+ target INT NOT NULL, sets INT NOT NULL DEFAULT 1, notes TEXT,
+ status ENUM('planned','completed','skipped','uncomfortable') NOT NULL DEFAULT 'planned', feedback TEXT,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+ UNIQUE KEY idx_activity_assignment_unique (company_id,client_id,activity_id,activity_date,activity_time),
+ KEY idx_activity_assignment_client_date (company_id,client_id,activity_date),
+ CONSTRAINT fk_activity_assignment_client FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
+ CONSTRAINT fk_activity_assignment_activity FOREIGN KEY (activity_id) REFERENCES wellness_activities(id)
+) ENGINE=InnoDB;
+-- Payment access is independent of suspension and program expiry. Amounts are minor units.
+CREATE TABLE IF NOT EXISTS client_billing (
+  client_id CHAR(36) PRIMARY KEY,
+  company_id CHAR(36) NOT NULL,
+  total_minor BIGINT NOT NULL DEFAULT 0,
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
+  due_date VARCHAR(10) NULL,
+  timezone VARCHAR(100) NOT NULL DEFAULT 'Asia/Kolkata',
+  payment_link VARCHAR(2000) NOT NULL DEFAULT '',
+  staff_note TEXT NOT NULL,
+  client_note TEXT NOT NULL,
+  auto_deactivate BOOLEAN NOT NULL DEFAULT FALSE,
+  grace_days INT NOT NULL DEFAULT 0,
+  access_override VARCHAR(8) NULL,
+  override_until VARCHAR(10) NULL,
+  override_reason TEXT NULL,
+  INDEX idx_billing_company (company_id)
+);
+CREATE TABLE IF NOT EXISTS client_payments (
+  id CHAR(36) PRIMARY KEY,
+  client_id CHAR(36) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  method VARCHAR(30) NOT NULL,
+  paid_on VARCHAR(10) NOT NULL,
+  reference VARCHAR(200) NOT NULL DEFAULT '',
+  note TEXT NOT NULL,
+  recorded_by CHAR(36) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  voided_at DATETIME NULL,
+  void_reason TEXT NULL,
+  INDEX idx_payments_client (client_id)
+);
+CREATE TABLE IF NOT EXISTS billing_audit (
+  id CHAR(36) PRIMARY KEY,
+  client_id CHAR(36) NOT NULL,
+  actor_id CHAR(36) NOT NULL,
+  action VARCHAR(30) NOT NULL,
+  detail JSON NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_billing_audit_client (client_id)
+);

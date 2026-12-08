@@ -7,23 +7,27 @@ import { canAccessPortal } from './permissions';
 export const NAV_BY_ROLE = {
   client: [
     { to: '/app/overview', label: 'Overview', icon: LayoutDashboard },
-    { to: '/app/meals', label: "This week's meals", icon: Utensils },
+    { to: '/app/meals', label: "My daily plan", icon: Utensils },
     { to: '/app/progress', label: 'My progress', icon: LineChart },
     { to: '/app/calls', label: 'Calendar', icon: CalendarRange },
     { to: '/app/messages', label: 'Messages', icon: MessageCircle },
     { to: '/app/reports', label: 'Reports', icon: FileText },
+    { to: '/app/payments', label: 'My payments', icon: FileText },
   ],
   dietitian: [
     { to: '/app/overview', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/app/clients', label: 'Clients', icon: Users },
+    { to: '/app/payments', label: 'Payments', icon: FileText },
     { to: '/app/users', label: 'Manage clients', icon: UserCog },
     { to: '/app/plan', label: 'Weekly plan builder', icon: CalendarRange },
     { to: '/app/recipes', label: 'Recipe library', icon: BookOpen },
+    { to: '/app/activities', label: 'Activity library', icon: BookOpen },
     { to: '/app/calls', label: 'Schedule calls', icon: Phone },
     { to: '/app/messages', label: 'Messages', icon: MessageCircle },
     { to: '/app/reports', label: 'Report reviews', icon: FileText },
   ],
   admin: [
+    { to: '/app/payments', label: 'Payments', icon: FileText },
     { to: '/app/overview', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/app/enquiries', label: 'Enquiry pipeline', icon: Inbox },
     { to: '/app/calls', label: 'Calls', icon: Phone },
@@ -33,6 +37,7 @@ export const NAV_BY_ROLE = {
     { to: '/app/plans', label: 'Plans', icon: ClipboardList },
     { to: '/app/plan', label: 'Weekly plan', icon: CalendarRange },
     { to: '/app/recipes', label: 'Recipe library', icon: BookOpen },
+    { to: '/app/activities', label: 'Activity library', icon: BookOpen },
     { to: '/app/reports', label: 'Report reviews', icon: FileText },
     { to: '/app/insights', label: 'Growth insights', icon: BarChart3 },
     // Not in CLAUDE.md §5's fixed admin screen list — added because the notification-engine work
@@ -46,6 +51,7 @@ export const NAV_BY_ROLE = {
 };
 
 export function portalItemsFor(user) {
+  if (user?.billingRestricted) return NAV_BY_ROLE.client.filter(({ to }) => to === '/app/payments');
   return (NAV_BY_ROLE[user?.role] ?? []).filter(({ to }) => canAccessPortal(user, to));
 }
 

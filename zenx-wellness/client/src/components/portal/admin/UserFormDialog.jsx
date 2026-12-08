@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { BillingSetupFields } from '../billing/BillingSetupFields';
+import { billingFormSchema, receiptFormSchema, emptyBilling, emptyReceipt, configPayload, receiptPayload } from '@/lib/billing';
 import { toast } from 'sonner';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -30,6 +32,8 @@ import { creatableRoles, hasPermission } from '@/lib/permissions';
 const schema = z
   .object({
     name: z.string().min(1, 'Enter a name'),
+    setUpBilling: z.boolean().optional(), billingConfig: z.any(), initialPaid: z.boolean().optional(), initialReceipt: z.any(),
+    autoDeactivate: z.boolean().optional(), graceDays: z.coerce.number().int().min(0).max(365),
     email: z.string().email('Enter a valid email'),
     password: z.string().min(8, 'At least 8 characters'),
     role: z.enum(['client', 'dietitian', 'admin']),
@@ -55,6 +59,14 @@ const schema = z
     active: z.enum(['true', 'false']).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.role === 'client' && data.setUpBilling) {
+      for (const [key, validator] of [['billingConfig', billingFormSchema], ...(data.initialPaid ? [['initialReceipt', receiptFormSchema]] : [])]) {
+        const result = validator.safeParse(data[key]);
+        if (!result.success) for (const issue of result.error.issues) ctx.addIssue({ ...issue, path: [key, ...issue.path] });
+      }
+      if (data.autoDeactivate && !data.billingConfig.dueDate) ctx.addIssue({ code: 'custom', path: ['billingConfig','dueDate'], message: 'Automatic deactivation requires a due date' });
+      if (data.initialPaid && Number(data.initialReceipt.amount) > Number(data.billingConfig.total)) ctx.addIssue({ code: 'custom', path: ['initialReceipt'], message: 'Payment exceeds total fee' });
+    }
     // Format is checked regardless of role — a client/admin's phone, if they bother typing one,
     // should be rejected here too rather than only on the server's own round-trip. The
     // PhoneInput field always produces E.164 (e.g. "+14155550123") or '', so this is the same
@@ -75,6 +87,7 @@ const schema = z
   });
 
 const EMPTY = {
+  setUpBilling: false, billingConfig: emptyBilling, initialPaid: false, initialReceipt: emptyReceipt, autoDeactivate: false, graceDays: 0,
   name: '',
   email: '',
   password: '',
@@ -147,6 +160,11 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
       allergies: values.role === 'client' && values.allergies?.trim() ? values.allergies.trim() : null,
     };
     if (!mayAssign) delete payload.assignedDietitian;
+    if (values.role === 'client' && values.setUpBilling && hasPermission(viewer, 'payments.manage')) {
+      payload.billing = { config: configPayload(values.billingConfig),
+        ...(hasPermission(viewer, 'payments.automation') ? { automation: { autoDeactivate: values.autoDeactivate, graceDays: values.graceDays } } : {}),
+        ...(values.initialPaid ? { initialPayment: receiptPayload(values.initialReceipt) } : {}) };
+    }
     if (!maySetProgram) {
       delete payload.programPlan;
       delete payload.planDuration;
@@ -167,7 +185,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
         }
       },
       onError: (error) => {
-        const message = error.response?.status === 409 ? 'That email is already registered.' : "We couldn't add that user — please try again.";
+        const message = error.response?.data?.error || "We couldn't add that user — please try again.";
         toast.error(message);
       },
     });
@@ -312,6 +330,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
 
             {role === 'client' && (
               <>
+                <BillingSetupFields form={form} />
                 {mayAssign && <FormField
                   control={form.control}
                   name="assignedDietitian"
