@@ -12,6 +12,7 @@ import { DietitianCallCard } from './DietitianCallCard';
 import { DietitianCallFormDialog } from './DietitianCallFormDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission } from '@/lib/permissions';
+import { DietitianScheduler } from './DietitianScheduler';
 
 const EMPTY = {
   all: { title: 'No calls yet', description: 'Schedule a check-in with a client to get started.' },
@@ -30,6 +31,7 @@ export function DietitianCallsTab() {
   const [clientId, setClientId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [view, setView] = useState('calendar');
 
   const scoped = useMemo(
     () => filterCalls(data, { personId: clientId, personKey: 'client', from, to }),
@@ -42,6 +44,9 @@ export function DietitianCallsTab() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-start justify-end gap-4">
+        <div className="mr-auto flex gap-1 rounded-lg border bg-white p-1">
+          {['calendar', 'list'].map((value) => <Button key={value} variant={view === value ? 'default' : 'ghost'} onClick={() => setView(value)} className="capitalize">{value}</Button>)}
+        </div>
         {canManage && <Button onClick={() => setDialog({ mode: 'schedule' })} className="rounded-full bg-coral text-white hover:bg-coral/90">
           + Schedule a call
         </Button>}
@@ -80,6 +85,7 @@ export function DietitianCallsTab() {
         />
       ) : (
         <>
+          {view === 'calendar' ? <DietitianScheduler calls={scoped} onReschedule={(call) => setDialog({ mode: 'reschedule', call })} /> : <>
           <CallTabs value={tab} onChange={setTab} groups={groups} />
 
           <div className="mt-5 grid gap-3">
@@ -105,6 +111,7 @@ export function DietitianCallsTab() {
               ))
             )}
           </div>
+          </>}
         </>
       )}
 

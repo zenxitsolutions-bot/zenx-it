@@ -1,5 +1,18 @@
 // Exact recipe images. Add entries only after generation and visual review.
 export const GENERATED_RECIPE_IMAGES = {
+  "Baked Chicken Nuggets": "/images/recipe-catalog/regional-baked-chicken-nuggets.webp",
+  "Grilled Chicken Breast Bites": "/images/recipe-catalog/regional-grilled-chicken-breast-bites.webp",
+  "Yogurt Chicken Tikka Bites": "/images/recipe-catalog/regional-yogurt-chicken-tikka-bites.webp",
+  "Baked Atta Cookies": "/images/recipe-catalog/regional-baked-atta-cookies.webp",
+  "Ragi Date Biscuits": "/images/recipe-catalog/regional-ragi-date-biscuits.webp",
+  "Banana Raisin Oats Biscuits": "/images/recipe-catalog/regional-banana-raisin-oats-biscuits.webp",
+  "Whole-Wheat Focaccia": "/images/recipe-catalog/regional-whole-wheat-focaccia.webp",
+  "Ragi Roti": "/images/recipe-catalog/regional-ragi-roti.webp",
+  "Sattu Paratha": "/images/recipe-catalog/regional-sattu-paratha.webp",
+  "Chole Poha": "/images/recipe-catalog/regional-chole-poha.webp",
+  "Beetroot Oats Chilla": "/images/recipe-catalog/regional-beetroot-oats-chilla.webp",
+  "Paruppu Usili": "/images/recipe-catalog/regional-paruppu-usili.webp",
+  "Sprout Dosa": "/images/recipe-catalog/regional-sprout-dosa.webp",
   "Banana Oats Smoothie": "/images/recipe-catalog/0001-banana-oats-smoothie.webp",
   "Mango Yogurt Smoothie": "/images/recipe-catalog/0002-mango-yogurt-smoothie.webp",
   "Berry Smoothie": "/images/recipe-catalog/0003-berry-smoothie.webp",

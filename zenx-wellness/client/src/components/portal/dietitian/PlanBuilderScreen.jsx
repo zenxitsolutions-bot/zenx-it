@@ -34,6 +34,7 @@ import { PlanMealRecipeDialog } from './PlanMealRecipeDialog';
 import { mealDisplayTitle } from '@/lib/planMealRecipe';
 import { DeletePlanDialog } from '@/components/portal/shared/DeletePlanDialog';
 import { hasPermission } from '@/lib/permissions';
+import { MultiDateMealDialog } from './MultiDateMealDialog';
 
 const SAVE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: "Couldn't save" };
 
@@ -78,6 +79,8 @@ export function PlanBuilderScreen() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingMealId, setEditingMealId] = useState(null);
   const [draggingRecipe, setDraggingRecipe] = useState(null);
+  const [multiDate, setMultiDate] = useState(false);
+  const [multiDateDrop, setMultiDateDrop] = useState(null);
   const [selectedDay, setSelectedDay] = useState(() => searchParams.get('week') ?? '');
   const [notifyingId, setNotifyingId] = useState(null);
   const [planToDelete, setPlanToDelete] = useState(null);
@@ -561,8 +564,43 @@ export function PlanBuilderScreen() {
     const recipeId = active.data.current?.recipeId;
     if (!recipeId) return;
     const localId = String(over.id).replace('row-', '');
+    const target = mealsRef.current.find((meal) => meal.localId === localId);
+    if (!target) return;
+    if (multiDate && !publishedReadOnly) {
+      setMultiDateDrop({ recipeId, localId, selectionKey: `${clientId}|${week}|${weekEnd}|${planId}` });
+      return;
+    }
     if (publishedReadOnly && !mealsRef.current.find((meal) => meal.localId === localId)?.swapRequested) return;
     updateMeal(localId, publishedReadOnly ? { recipeId, recipeOverride: null } : { recipeId, servings: 1, recipeOverride: null });
+  }
+
+  function assignMultipleDates(dates) {
+    if (!multiDateDrop || publishedReadOnly || editorBusy || deletingRef.current) return;
+    const target = mealsRef.current.find((meal) => meal.localId === multiDateDrop.localId);
+    if (!target || multiDateDrop.selectionKey !== `${clientId}|${week}|${weekEnd}|${planId}`) {
+      setMultiDateDrop(null);
+      return;
+    }
+    const next = [...mealsRef.current];
+    let added = 0;
+    let skipped = 0;
+    for (const date of new Set(dates)) {
+      if (!planDates.includes(date)) continue;
+      const index = next.findIndex((meal) => dateForMealDay(week, meal.day) === date && meal.time === target.time);
+      const existing = next[index];
+      if (existing && (existing.recipeId || existing.customTitle?.trim() || existing.recipeOverride || existing.completed || existing.swapRequested)) {
+        skipped++;
+        continue;
+      }
+      const meal = existing ?? { ...createBlankMeal(dayValueForDate(week, weekEnd, date)), time: target.time, mealType: target.mealType, customMealType: target.customMealType };
+      const assigned = { ...meal, recipeId: multiDateDrop.recipeId, servings: 1, recipeOverride: null };
+      if (index >= 0) next[index] = assigned;
+      else next.push(assigned);
+      added++;
+    }
+    if (added) markDirty(next);
+    setMultiDateDrop(null);
+    toast[added ? 'success' : 'info'](`Assigned to ${added} ${added === 1 ? 'date' : 'dates'}.${skipped ? ` ${skipped} occupied ${skipped === 1 ? 'date' : 'dates'} skipped.` : ''}`);
   }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor));
@@ -795,6 +833,11 @@ export function PlanBuilderScreen() {
                 </div>
               )}
 
+              {!publishedReadOnly && selectionReady && <label className="my-3 flex items-center gap-2 rounded-lg bg-sage/30 p-3 text-sm text-forest">
+                <input type="checkbox" checked={multiDate} disabled={editorBusy} onChange={(event) => setMultiDate(event.target.checked)} />
+                Assign to multiple dates — drop a food onto a meal slot, then choose dates
+              </label>}
+
               <div className="flex items-center justify-between py-4">
                 <div>
                   <h2 className="text-xl">
@@ -885,6 +928,16 @@ export function PlanBuilderScreen() {
           </DragOverlay>
         </DndContext>
       )}
+
+      {multiDateDrop && <MultiDateMealDialog
+        key={`${multiDateDrop.localId}|${multiDateDrop.selectionKey}`}
+        dates={planDates}
+        initialDate={dateForMealDay(week, meals.find((meal) => meal.localId === multiDateDrop.localId)?.day)}
+        recipeTitle={recipes.find((recipe) => recipe._id === multiDateDrop.recipeId)?.title ?? 'Selected food'}
+        time={meals.find((meal) => meal.localId === multiDateDrop.localId)?.time}
+        onApply={assignMultipleDates}
+        onClose={() => setMultiDateDrop(null)}
+      />}
 
       <PublishReuseDialog
         open={publishOpen}

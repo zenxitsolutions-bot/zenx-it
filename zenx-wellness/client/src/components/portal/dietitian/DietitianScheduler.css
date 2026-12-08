@@ -1,0 +1,20 @@
+.scheduler{overflow:hidden;border:1px solid #dce4de;border-radius:14px;background:white}
+.scheduler-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;background:#f7f9f7}
+.scheduler-caption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 16px;color:#64746a;font-size:12px;border-top:1px solid #e5ebe6}
+.scheduler-scroll{overflow:auto;max-height:680px}
+.scheduler-grid{display:grid;min-width:960px}
+.scheduler-day-heading{position:sticky;top:0;z-index:3;background:#fff;padding:14px 4px;text-align:center;font-size:12px;font-weight:600;color:#426052;border-bottom:1px solid #dce4de;border-right:1px solid #e5ebe6}
+.scheduler-hours>div{height:80px;padding:5px 8px;text-align:right;font-size:11px;color:#738278;border-right:1px solid #dce4de;border-bottom:1px solid #e5ebe6}
+.scheduler-day{position:relative;border-right:1px solid #e5ebe6;background:repeating-linear-gradient(to bottom,transparent 0,transparent 39px,#f0f3f0 39px,#f0f3f0 40px,transparent 40px,transparent 79px,#e2e8e3 79px,#e2e8e3 80px)}
+.scheduler-today{background-color:#f1f7f1}
+.scheduler-event{display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0;border-left:4px solid #e2b64f;border-radius:4px;background:#fff3c8;padding:4px 6px;text-align:left;font-size:11px;line-height:1.25;color:#38463c;cursor:pointer}
+.scheduler-event strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.scheduler-event:hover{filter:brightness(.96);box-shadow:0 2px 8px #203c2520}
+.scheduler-event:focus-visible{outline:2px solid #294e3e;outline-offset:1px;z-index:2}
+.scheduler-completed{background:#dbeddf;border-color:#78a687}
+.scheduler-cancelled{background:#f5e1e3;border-color:#d18a94}
+.scheduler-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:auto}
+.scheduler-month-day{min-height:130px;padding:8px;border-right:1px solid #e5ebe6;border-bottom:1px solid #e5ebe6}
+.scheduler-month-day .scheduler-event{width:100%;margin-bottom:4px}
+.scheduler-outside{opacity:.5}
+@media(max-width:700px){.scheduler-month{grid-template-columns:repeat(7,minmax(110px,1fr))}.scheduler-toolbar h2{order:-1;width:100%}.scheduler-caption span:last-child{display:none}}

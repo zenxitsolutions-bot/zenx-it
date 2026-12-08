@@ -1,6 +1,19 @@
 // Exact allowlist for catalog assets converted from PNG to WebP.
 // Includes 878 registered images and 13 retained legacy draft images.
 export const CONVERTED_RECIPE_IMAGE_BASENAMES = Object.freeze([
+  "regional-baked-chicken-nuggets",
+  "regional-grilled-chicken-breast-bites",
+  "regional-yogurt-chicken-tikka-bites",
+  "regional-baked-atta-cookies",
+  "regional-ragi-date-biscuits",
+  "regional-banana-raisin-oats-biscuits",
+  "regional-whole-wheat-focaccia",
+  "regional-ragi-roti",
+  "regional-sattu-paratha",
+  "regional-chole-poha",
+  "regional-beetroot-oats-chilla",
+  "regional-paruppu-usili",
+  "regional-sprout-dosa",
   '0001-banana-oats-smoothie',
   '0002-mango-yogurt-smoothie',
   '0003-berry-smoothie',

@@ -3,6 +3,8 @@ import { buildExpandedHealthyIndianRecipes } from './healthyIndianRecipeExpand.j
 import { detailDrinkOrSnack } from './recipeDetails/drinksAndSnacks.js';
 import { detailMeal } from './recipeDetails/meals.js';
 import { detailBreakfast } from './recipeDetails/breakfast.js';
+import { REGIONAL_INDIAN_RECIPES } from './regionalIndianRecipes.js';
+import { FITELO_INSPIRED_RECIPES } from './fiteloInspiredRecipes.js';
 
 function imageFor(mealType, title) {
   return catalogImageFor(title, mealType);
@@ -2152,4 +2154,7 @@ Fold through a 1 tsp oil vegetable masala and rest covered 5 minutes.`,
 export const HEALTHY_INDIAN_RECIPES = [
   ...CORE_HEALTHY_INDIAN_RECIPES,
   ...buildExpandedHealthyIndianRecipes(CORE_HEALTHY_INDIAN_RECIPES.map((item) => item.title)),
-].map((item) => detailBreakfast(detailDrinkOrSnack(detailMeal(item))));
+  ...REGIONAL_INDIAN_RECIPES,
+  ...FITELO_INSPIRED_RECIPES.filter((recipe) => !CORE_HEALTHY_INDIAN_RECIPES.some((existing) => existing.title === recipe.title)),
+].filter((item, index, items) => items.findIndex((existing) => existing.title === item.title) === index)
+  .map((item) => FITELO_INSPIRED_RECIPES.includes(item) ? item : detailBreakfast(detailDrinkOrSnack(detailMeal(item))));

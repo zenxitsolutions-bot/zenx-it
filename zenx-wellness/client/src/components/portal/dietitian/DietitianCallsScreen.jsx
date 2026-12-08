@@ -10,7 +10,7 @@ export function DietitianCallsScreen() {
   const { user } = useAuth();
   const canManage = hasPermission(user, 'calls.manage');
   return (
-    <div className="mx-auto max-w-3xl p-9">
+    <div className="mx-auto max-w-[1600px] p-4 md:p-9">
       <div className="mb-6">
         <p className="text-muted-foreground">Stay close to your clients</p>
         <h1 className="mt-1 text-3xl text-forest">Schedule calls</h1>
