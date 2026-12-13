@@ -566,6 +566,7 @@ export function PlanBuilderScreen() {
     const result = assignPlannerFood({ meals: mealsRef.current, dates, allowedDates: planDates, week, weekEnd, recipeId, mealType, time, createMeal: createBlankMeal });
     if (result.added) markDirty(result.meals);
     toast[result.added ? 'success' : 'info'](`Assigned to ${result.added} day(s).${result.skipped ? ' Occupied times were kept; open a meal to edit it.' : ''}`);
+    return result;
   }
 
   function assignFood({ recipeId, date, mealType, localId }) {
