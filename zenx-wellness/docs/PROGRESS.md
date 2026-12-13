@@ -891,3 +891,11 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-08: Applied the approved meal/activity mockup style across portal roles: botanical headers, serif titles, forest active tabs, sage navigation and white outlined controls.
 
 - 2026-12-08: Added six optimized local activity photos with category fallbacks and a dedicated supported-back-leg-lift image in the activity library, details and client cards.
+
+- 2026-12-12: Added the shared food/activity weekly assignment planner for permitted admins and dietitians. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Added the shared day/week/month calendar to admin calls with retained filters and list view. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Added click-to-collapse/expand desktop navigation across all portals. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Implemented approved payment overview and View payments detail layout in the existing theme. [Work log](worklog/2026-12-12.md).

@@ -1,10 +1,10 @@
 import { useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { portalItemsFor } from '@/lib/portalNav';
 import { useViewerTimezone } from '@/hooks/useViewerTimezone';
 
-export function PortalHeader({ onOpenMobileNav }) {
+export function PortalHeader({ onOpenMobileNav, sidebarCollapsed = false, onToggleSidebar }) {
   const { user } = useAuth();
   const { timezone } = useViewerTimezone();
   const location = useLocation();
@@ -21,6 +21,9 @@ export function PortalHeader({ onOpenMobileNav }) {
           aria-label="Open menu"
         >
           <Menu className="size-5" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={onToggleSidebar} aria-label={sidebarCollapsed ? 'Expand side menu' : 'Collapse side menu'} aria-expanded={!sidebarCollapsed} aria-controls="desktop-navigation" title={sidebarCollapsed ? 'Expand menu' : 'Collapse menu'} className="hidden size-10 shrink-0 place-items-center rounded-lg text-forest transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand min-[1050px]:grid">
+          {sidebarCollapsed ? <PanelLeftOpen className="size-5" aria-hidden="true" /> : <PanelLeftClose className="size-5" aria-hidden="true" />}
         </button>
         {/* Page context, not a page title: the screen below already carries its own <h1>, so this
             stays a quiet breadcrumb rather than competing with it. */}

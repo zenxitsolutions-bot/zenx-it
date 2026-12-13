@@ -7,8 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatCalendarDate } from '@/lib/calendarDate';
 import { useActivityAction } from '@/hooks/useActivities';
 
-export function AssignActivityDialog({activity,client,dates,initialDate,onClose}) {
-  const [selected,setSelected]=useState([initialDate || dates[0]]);
+export function AssignActivityDialog({activity,client,dates,initialDate,initialDates,onClose}) {
+  const [selected,setSelected]=useState(initialDates?.filter((date)=>dates.includes(date)) ?? [initialDate || dates[0]]);
   const [time,setTime]=useState('09:00');
   const [target,setTarget]=useState(activity.target);
   const [sets,setSets]=useState(activity.sets);

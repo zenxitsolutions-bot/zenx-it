@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { DietitianScheduler } from '../dietitian/DietitianScheduler';
 import { PhoneOff } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
@@ -50,7 +52,9 @@ export function AdminCallsScreen() {
   const { data: dietitians } = useDietitians();
   const { data: admins } = useUsers({ role: 'admin' }, hasPermission(user, 'staff.view'));
   const [tab, setTab] = useState('upcoming');
-  const [kind, setKind] = useState('enquiry');
+  const [kind, setKind] = useState('all');
+  const [view, setView] = useState('calendar');
+  const canManage = hasPermission(user, 'calls.manage');
   const [dietitianId, setDietitianId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -69,7 +73,7 @@ export function AdminCallsScreen() {
     <div className="portal-page">
       <div className="portal-page-heading mb-6">
         <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Organisation calls</p>
-        <h1 className="mt-1.5 text-3xl font-semibold text-forest">Calls</h1>
+        <h1 className="mt-1.5 text-3xl font-semibold text-forest">Calendar</h1>
         <p className="mt-1.5 text-muted-foreground">
           Scheduled follow-ups for enquiries, plus client check-ins across your team.{' '}
           {hasPermission(user, 'enquiries.manage') && hasPermission(user, 'calls.manage') && <Link to={`/${user.companySlug}/app/enquiries`} className="font-semibold text-forest hover:underline">
@@ -97,6 +101,7 @@ export function AdminCallsScreen() {
         ))}
       </div>
 
+      <div className="mb-4 flex w-fit gap-1 rounded-lg border border-line bg-card p-1" role="group" aria-label="Calls view">{['calendar', 'list'].map((value) => <Button key={value} variant={view === value ? 'default' : 'ghost'} aria-pressed={view === value} onClick={() => setView(value)} className="capitalize">{value}</Button>)}</div>
       <CallListFilters
         personLabel="Assigned to"
         allLabel="Everyone"
@@ -131,6 +136,7 @@ export function AdminCallsScreen() {
         />
       ) : (
         <>
+          {view === 'calendar' ? <DietitianScheduler calls={scoped} showAssignee showAvailability={false} onReschedule={canManage ? setRescheduleCall : undefined} /> : <>
           <CallTabs value={tab} onChange={setTab} groups={groups} />
 
           <div className="mt-5 grid gap-3">
@@ -151,7 +157,7 @@ export function AdminCallsScreen() {
                   call={call}
                   showAssignee
                   onReschedule={
-                    call.status === 'scheduled' && new Date(call.scheduledAt).getTime() >= Date.now()
+                    canManage && call.status === 'scheduled' && new Date(call.scheduledAt).getTime() >= Date.now()
                       ? () => setRescheduleCall(call)
                       : undefined
                   }
@@ -159,6 +165,7 @@ export function AdminCallsScreen() {
               ))
             )}
           </div>
+          </>}
         </>
       )}
 

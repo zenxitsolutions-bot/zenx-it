@@ -93,6 +93,10 @@ test('published diet plans can only be edited or deleted by their owner or compa
     throw new Error(`Unexpected database query: ${sql}`);
   }
   t.mock.method(pool, 'query', query);
+  t.mock.method(pool, 'execute', async (sql) => {
+    if (sql.includes('FROM client_billing')) return [[]];
+    throw new Error(`Unexpected database operation: ${sql}`);
+  });
   t.mock.method(pool, 'getConnection', async () => ({
     query,
     beginTransaction: async () => { transactions.push('begin'); },

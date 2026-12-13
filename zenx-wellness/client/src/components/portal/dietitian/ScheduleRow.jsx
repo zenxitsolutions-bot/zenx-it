@@ -51,7 +51,7 @@ export function ScheduleRow({
       <div
         className={cn(
           'grid items-center gap-2',
-          dayLocked ? 'grid-cols-[1fr_1fr_1.6fr_72px_28px]' : 'grid-cols-[1fr_1fr_1fr_1.6fr_72px_28px]'
+          dayLocked ? 'grid-cols-2 min-[900px]:grid-cols-[1fr_1fr_1.6fr_72px_28px]' : 'grid-cols-2 min-[900px]:grid-cols-[1fr_1fr_1fr_1.6fr_72px_28px]'
         )}
       >
         {dayLocked ? null : (

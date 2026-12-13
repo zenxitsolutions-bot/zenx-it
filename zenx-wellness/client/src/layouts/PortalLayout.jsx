@@ -30,27 +30,28 @@ function PortalLive() {
 export function PortalLayout() {
   const { user, logout } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   if (user.billingRestricted) return <div className="min-h-screen bg-background"><header className="flex items-center justify-between border-b border-line bg-card p-5"><strong>{user.name} · Payments</strong><Button variant="outline" onClick={logout}>Sign out</Button></header><main><Outlet /></main></div>;
 
   return (
     <PresenceProvider>
-      <div className="wellness-portal grid min-h-screen bg-background min-[1050px]:grid-cols-[224px_minmax(0,1fr)]">
+      <div className={`wellness-portal grid min-h-screen bg-background motion-safe:transition-[grid-template-columns] motion-safe:duration-200 ${sidebarCollapsed ? 'min-[1050px]:grid-cols-[0px_minmax(0,1fr)]' : 'min-[1050px]:grid-cols-[224px_minmax(0,1fr)]'}`}>
         <PortalLive />
         {/* sticky + h-screen pins the rail while the page scrolls. Without it the aside is an
             ordinary grid item as tall as the whole page, so the nav scrolled out of view with the
             content and the footer card sat at the very bottom of the document. */}
-        <aside className="hidden min-[1050px]:sticky min-[1050px]:top-0 min-[1050px]:block min-[1050px]:h-screen">
-          <Sidebar />
+        <aside id="desktop-navigation" inert={sidebarCollapsed} aria-hidden={sidebarCollapsed} className="hidden min-w-0 overflow-hidden min-[1050px]:sticky min-[1050px]:top-0 min-[1050px]:block min-[1050px]:h-screen">
+          <div className="h-full w-56"><Sidebar /></div>
         </aside>
 
         {/* No overflow-* here. An ancestor with overflow other than `visible` becomes the scroll
             container for any sticky descendant, so `overflow-auto` on this column silently broke
             the sticky header below it — the column never scrolls itself (it grows with content
             and the page scrolls), so the header had nothing to stick to. */}
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-screen min-w-0 flex-col">
           <TimezoneMismatchBanner />
-          <PortalHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
+          <PortalHeader onOpenMobileNav={() => setMobileNavOpen(true)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} />
           <main className="flex-1">
             <Outlet />
           </main>
