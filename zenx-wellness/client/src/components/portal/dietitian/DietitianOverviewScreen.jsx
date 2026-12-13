@@ -88,7 +88,7 @@ export function DietitianOverviewScreen() {
         />
       ) : (
         <div className="grid gap-3">
-          <div className="grid gap-3 min-[700px]:grid-cols-3">
+          <div className="phone-stats grid gap-3 min-[700px]:grid-cols-3">
             <StatCard
               label="Total clients"
               value={data.stats.clients.total}

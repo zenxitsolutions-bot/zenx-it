@@ -1,3 +1,4 @@
+import { PhoneNav } from '@/components/portal/shared/PhoneNav';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Outlet } from 'react-router-dom';
@@ -58,7 +59,8 @@ export function PortalLayout() {
           <WellnessFooter />
           {/* Phone-only tab bar. The hamburger + drawer above it is untouched — it still reaches
               every nav entry, including the ones past the bar's first five. */}
-          <MobileNav />
+          <div className="hidden min-[650px]:contents"><MobileNav /></div>
+          <PhoneNav onMore={() => setMobileNavOpen(true)} />
           {(user.role === 'dietitian' || user.role === 'admin') && hasPermission(user, 'messages.use') && <AdminChatButton />}
         </div>
 

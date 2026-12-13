@@ -13,7 +13,7 @@ export function ClientStatsRow({ plan, stats, nextCall, isLoading }) {
   const { timezone } = useViewerTimezone();
   if (isLoading) {
     return (
-      <div className="mb-5 grid gap-3 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div className="phone-stats mb-5 grid gap-3 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-28 w-full" />
         ))}
@@ -26,7 +26,7 @@ export function ClientStatsRow({ plan, stats, nextCall, isLoading }) {
   const weeklyChange = stats?.weightChangeRecent ?? 0;
 
   return (
-    <div className="mb-5 grid gap-3 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-4">
+    <div className="phone-stats mb-5 grid gap-3 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-4">
       <StatCard
         label="Latest weight"
         icon={Scale}

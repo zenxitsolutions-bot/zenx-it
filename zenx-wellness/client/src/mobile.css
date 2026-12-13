@@ -1,0 +1,46 @@
+/* Phone-only presentation. Desktop and tablet retain their existing rules. */
+.phone-bottom-nav,.phone-brand { display:none; }
+@media (max-width:649px) {
+  .wellness-portal { margin:0; border:0; border-radius:0; box-shadow:none; min-height:100dvh; }
+  .wellness-portal > div.flex { min-height:100dvh; }
+  .wellness-portal > div.flex > main { padding-bottom:calc(84px + env(safe-area-inset-bottom,0px)); }
+  .wellness-portal > div.flex > header { height:64px; padding:10px 14px; background:var(--color-card); }
+  .phone-header-context { display:none; }
+  .phone-brand { display:flex; align-items:center; gap:12px; }
+  .phone-brand strong { font-family:var(--font-display); font-size:25px; color:var(--color-forest); }
+  .phone-brand span { border-radius:999px; padding:3px 9px; font-size:10px; background:var(--color-sage); color:var(--color-forest); }
+  .phone-bottom-nav { display:block; position:fixed; bottom:0; left:0; right:0; z-index:40; padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px)); background:var(--color-card); border-top:1px solid var(--color-line); }
+  .phone-bottom-nav ul { display:flex; justify-content:space-around; gap:3px; }
+  .phone-bottom-nav li { flex:1; min-width:0; }
+  .phone-bottom-nav :is(a,button) { display:flex; width:100%; min-height:54px; align-items:center; justify-content:center; flex-direction:column; gap:4px; border-radius:12px; color:var(--color-muted-foreground); font-size:10px; }
+  .phone-bottom-nav .phone-nav-active { background:var(--color-sage); color:var(--color-forest); font-weight:600; }
+  .phone-bottom-nav :is(a,button):focus-visible { outline:2px solid var(--color-brand); outline-offset:1px; }
+  .wellness-portal .portal-page { padding:16px 14px; }
+  .wellness-portal .portal-page-heading { padding:18px 16px; margin-bottom:18px; gap:12px; border-left-width:3px; }
+  .wellness-portal .portal-page-heading h1 { font-size:27px; line-height:1.16; }
+  .wellness-portal .portal-page-heading p { font-size:12px; line-height:1.5; }
+  .wellness-portal .portal-page-heading::after { width:70px; opacity:.25; }
+  .wellness-portal main h2 { font-size:20px; }
+  .wellness-portal .portal-toolbar { padding:12px; gap:10px; }
+  .wellness-portal :is([data-slot="input"],[data-slot="textarea"],select) { font-size:16px; min-height:44px; }
+  .wellness-portal [data-slot="button"] { min-height:44px; }
+  .wellness-portal [data-slot="tabs-list"] { gap:3px; }
+  .wellness-portal [data-slot="tabs-trigger"] { min-height:42px; padding-inline:10px; font-size:12px; }
+  .wellness-portal main :is(section,article,[data-slot="card"]).p-6 { padding:16px; }
+  .wellness-portal .phone-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .wellness-portal .phone-stats > :last-child:nth-child(odd) { grid-column:1 / -1; }
+  .wellness-portal .phone-stats > * { min-width:0; padding:14px; }
+  .wellness-portal .phone-stats .text-3xl { font-size:25px; }
+  .wellness-portal .phone-payment-totals { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .wellness-portal .phone-payment-totals > * { min-width:0; padding:14px; gap:10px; }
+  .wellness-portal .phone-payment-totals > :last-child { grid-column:1 / -1; }
+  .wellness-portal .phone-payment-totals strong { font-size:22px; overflow-wrap:anywhere; }
+  .wellness-portal .phone-payment-totals p { font-size:12px; }
+  .wellness-portal .portal-collection { gap:12px; }
+  .wellness-portal .portal-collection > button { padding:16px; min-height:88px; }
+  .wellness-portal main .recharts-responsive-container { min-width:0; }
+  .wellness-portal > div.flex > footer { display:none; }
+  [data-slot="dialog-content"] { max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow-y:auto; padding:20px 16px; }
+  [data-slot="dialog-content"] :is(input,textarea,select) { font-size:16px; }
+  [data-slot="dialog-content"] [data-slot="button"] { min-height:44px; }
+}

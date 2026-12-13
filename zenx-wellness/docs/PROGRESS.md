@@ -899,3 +899,5 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-12: Added click-to-collapse/expand desktop navigation across all portals. [Work log](worklog/2026-12-12.md).
 
 - 2026-12-12: Implemented approved payment overview and View payments detail layout in the existing theme. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Added phone-only navigation, payment cards, day planner, calendar and compact dashboards while retaining desktop presentation. [Work log](worklog/2026-12-12.md).

@@ -102,7 +102,7 @@ export function AdminOverviewScreen() {
 
       {isLoading ? (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-36 w-full rounded-card" />
             ))}
@@ -123,7 +123,7 @@ export function AdminOverviewScreen() {
         <>
           <AdminTodayStrip today={data.today ?? { newEnquiriesToday: 0, followupsToday: data.followUpsToday, overdueFollowups: 0, callsScheduledToday: data.followUpsToday }} />
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             <AdminKpiCard
               label="Total Enquiries"
               tone="blue"

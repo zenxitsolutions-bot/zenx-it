@@ -1,3 +1,4 @@
+import { PhoneCalendar } from '../shared/PhoneCalendar';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
@@ -91,6 +92,8 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
   </button>;
 
   return <section className="scheduler" aria-label="Appointment calendar">
+    <PhoneCalendar calls={calls} timezone={timezone} canManage={canManage} onSelect={setSelectedId} onSlot={openSlot} blocks={blocks} onBlock={setSelectedBlock} />
+    <div className="hidden min-[650px]:block">
     <div className="scheduler-toolbar">
       <div className="flex items-center gap-1">
         <Button variant="outline" size="icon" aria-label="Previous period" onClick={() => move(-1)}><ChevronLeft className="size-4" /></Button>
@@ -121,6 +124,7 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
       </div>)}
     </div></div>}
     {visible.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No appointments in this {view}. {canManage ? 'Schedule a call to book a client check-in.' : 'Try another period or adjust your filters.'}</p>}
+    </div>
     {exceptions.isError && !clientMode && showAvailability && <p role="alert" className="p-3 text-sm text-destructive">Could not load blocked dates. <button type="button" className="underline" onClick={() => exceptions.refetch()}>Try again</button></p>}
     <CalendarSlotActions allowBlock={!clientMode} slot={slot} timezone={timezone} onClose={() => setSlot(null)} onCreate={onCreate} onBlock={setBlockRange} />
     <AvailabilityExceptionFormDialog open={Boolean(blockRange)} initialRange={blockRange} onOpenChange={(open) => !open && setBlockRange(null)} />
