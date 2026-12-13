@@ -1,6 +1,6 @@
 import { PhoneFoodPicker } from './PhoneFoodPicker';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { PlannerMultiAssign } from './PlannerMultiAssign';
 export function WellnessPlanner({ client, dates, week, meals, recipes, ready, busy, recipesLoading, recipesError, onRetryRecipes, canAssignFood, allowSwaps, onAssignFood, onAssignFoodDates, onAssignActivity, onEditMeal, onAddMeal, activeDay }) {
   const { user } = useAuth();
   const phone = usePhoneLayout();
+  const libraryRef = useRef(null);
   const [foodTarget,setFoodTarget] = useState(null);
   const [phoneDay,setPhoneDay] = useState(null);
   const [libraryOpen,setLibraryOpen] = useState(false);
@@ -42,23 +43,27 @@ export function WellnessPlanner({ client, dates, week, meals, recipes, ready, bu
   const selectedPhoneDay = phoneDates.includes(phoneDay) ? phoneDay : phoneDates.includes(activeDay) ? activeDay : phoneDates[0];
   const gridDates = phone ? (selectedPhoneDay ? [selectedPhoneDay] : []) : shown;
   const slots = useMemo(() => [...new Set([...PLANNER_SLOTS.map((slot)=>slot.label), ...meals.filter((meal)=>meal.mealType==='Custom').map((meal)=>meal.customMealType || 'Custom')])], [meals]);
+  useEffect(() => { if (phone && libraryOpen && pending?.kind === 'activity') libraryRef.current?.scrollIntoView({block:'start'}); }, [phone,libraryOpen,pending]);
+  function requestActivity(values) {
+    onAssignActivity({...values,onAssigned:()=>{setSelected(null);setPending(null);setLibraryOpen(false);}});
+  }
   function pick(value) {
     setSelected(value);
     setLibraryOpen(false);
     if (!pending || value.kind!==pending.kind || !ready) return;
     if(value.kind==='food') onAssignFood({ ...pending,recipeId:value.item._id });
-    else onAssignActivity({ activity:value.item,date:pending.date });
+    else requestActivity({ activity:value.item,date:pending.date });
     setPending(null);
   }
   function add(kind,target) {
     if (phone && kind==='food' && ready && canAssignFood && canBrowseFood && !busy) {setFoodTarget(target);return;}
     if(selected?.kind===kind) {
       if(kind==='food') onAssignFood({ ...target, recipeId:selected.item._id });
-      else onAssignActivity({ activity:selected.item,date:target.date });
+      else requestActivity({ activity:selected.item,date:target.date });
     } else {setLibraryOpen(true);setKind(kind);setPending({kind,...target});toast.info(`Select ${kind==='food'?'a food':'an activity'} from the library.`);}
   }
   return <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
-    <div className="min-w-0 min-[650px]:contents"><Button variant="outline" className="mb-3 w-full min-[650px]:hidden" aria-haspopup={phone && canAssignFood && canBrowseFood && ready ? 'dialog' : undefined} aria-expanded={phone && canAssignFood && canBrowseFood && ready ? Boolean(foodTarget) : libraryOpen} aria-controls={phone && canAssignFood && canBrowseFood && ready ? undefined : 'phone-planner-library'} onClick={() => phone && canAssignFood && canBrowseFood && ready ? setFoodTarget({date:selectedPhoneDay,mealType:'Breakfast'}) : setLibraryOpen((open) => !open)}>{phone && canAssignFood && canBrowseFood && ready ? 'Add food to plan' : libraryOpen ? 'Close library' : 'Browse foods & activities'}</Button><Button variant="ghost" className="mb-3 w-full min-[650px]:hidden" onClick={() => {setKind('activity');setLibraryOpen((open) => !open);}} disabled={!canBrowseActivities}>{libraryOpen ? 'Close library' : 'Browse activities'}</Button><div id="phone-planner-library" className={libraryOpen ? 'min-[650px]:contents' : 'hidden min-[650px]:contents'}>
+    <div className="min-w-0 min-[650px]:contents"><Button variant="outline" className="mb-3 w-full min-[650px]:hidden" aria-haspopup={phone && canAssignFood && canBrowseFood && ready ? 'dialog' : undefined} aria-expanded={phone && canAssignFood && canBrowseFood && ready ? Boolean(foodTarget) : libraryOpen} aria-controls={phone && canAssignFood && canBrowseFood && ready ? undefined : 'phone-planner-library'} onClick={() => phone && canAssignFood && canBrowseFood && ready ? setFoodTarget({date:selectedPhoneDay,mealType:'Breakfast'}) : setLibraryOpen((open) => !open)}>{phone && canAssignFood && canBrowseFood && ready ? 'Add food to plan' : libraryOpen ? 'Close library' : 'Browse foods & activities'}</Button><Button variant="ghost" className="mb-3 w-full min-[650px]:hidden" onClick={() => {setKind('activity');setLibraryOpen((open) => !open);}} disabled={!canBrowseActivities}>{libraryOpen ? 'Close library' : 'Browse activities'}</Button><div ref={libraryRef} style={{scrollMarginTop:80}} id="phone-planner-library" className={libraryOpen ? 'min-[650px]:contents' : 'hidden min-[650px]:contents'}>
     <PlannerLibrary recipes={recipes} activities={library.data??[]} kind={kind} onKindChange={setKind} selected={selected} onSelect={pick} canFood={canAssignFood||allowSwaps} canActivities={canAssignActivities} busy={busy} loading={kind==='food'?recipesLoading:library.isLoading} error={kind==='food'?recipesError:library.isError} onRetry={kind==='food'?onRetryRecipes:library.refetch} canBrowseFood={canBrowseFood} canBrowseActivities={canBrowseActivities} />
     </div></div>
     <div className="min-w-0 space-y-4">
@@ -73,7 +78,7 @@ export function WellnessPlanner({ client, dates, week, meals, recipes, ready, bu
         </div></div>}
         <div className="border-t border-line bg-mist px-4 py-3 text-xs leading-relaxed text-muted-foreground">Meal changes follow draft/publish controls above. Activities are visible to the client as soon as assigned.{!phone && !weekends?' Weekends are hidden; turn on Show weekend to view them.':''}{assignments.isError && <Button className="ml-2" size="sm" variant="outline" onClick={()=>assignments.refetch()}>Retry activities</Button>}</div>
       </section>
-      <PlannerMultiAssign selected={phone && selected?.kind==='food' ? null : selected} dates={dates} visibleDates={phone ? phoneDates : shown} ready={ready} disabled={busy || (selected?.kind==='food'?!canAssignFood:!canAssignActivities)} onClose={()=>setSelected(null)} onAssign={(values)=>values.kind==='food'?onAssignFoodDates({recipeId:values.item._id,dates:values.dates,mealType:values.mealType,time:values.time}):onAssignActivity({activity:values.item,date:values.dates[0],dates:values.dates})} />
+      <PlannerMultiAssign selected={phone && selected?.kind==='food' ? null : selected} dates={dates} visibleDates={phone ? phoneDates : shown} ready={ready} disabled={busy || (selected?.kind==='food'?!canAssignFood:!canAssignActivities)} onClose={()=>setSelected(null)} onAssign={(values)=>values.kind==='food'?onAssignFoodDates({recipeId:values.item._id,dates:values.dates,mealType:values.mealType,time:values.time}):requestActivity({activity:values.item,date:values.dates[0],dates:values.dates})} />
     </div>
     {phone && foodTarget && <PhoneFoodPicker key={client+'|'+dates.join(',')+'|'+foodTarget.date+'|'+foodTarget.mealType} target={foodTarget} dates={dates} recipes={recipes} loading={recipesLoading} error={recipesError} onRetry={onRetryRecipes} disabled={!ready || busy || !canAssignFood || !canBrowseFood} onClose={() => setFoodTarget(null)} onAssign={onAssignFoodDates} />}
     {details && <ActivityDetails activity={details} assignment={details.assignment} onClose={()=>setDetails(null)} />}

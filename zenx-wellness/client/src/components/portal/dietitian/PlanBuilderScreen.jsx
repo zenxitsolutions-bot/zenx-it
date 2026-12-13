@@ -843,7 +843,7 @@ export function PlanBuilderScreen() {
       )}
 
       {activityDrop && activityDrop.selectionKey===clientId+'|'+week+'|'+weekEnd && <AssignActivityDialog
-        activity={activityDrop.activity} client={clientId} dates={planDates} initialDate={activityDrop.date} initialDates={activityDrop.dates} onClose={() => setActivityDrop(null)} />}
+        activity={activityDrop.activity} client={clientId} dates={planDates} initialDate={activityDrop.date} initialDates={activityDrop.dates} onAssigned={activityDrop.onAssigned} onClose={() => setActivityDrop(null)} />}
       <Dialog open={Boolean(gridMealId && meals.some((meal) => meal.localId===gridMealId))} onOpenChange={(open) => { if (!open) setGridMealId(null); }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl"><DialogHeader><DialogTitle>Meal details</DialogTitle><DialogDescription>Adjust timing, portions, notes and recipe choices for this meal.</DialogDescription></DialogHeader>
           {meals.filter((meal) => meal.localId===gridMealId).map((meal) => <ScheduleRow key={meal.localId} meal={meal} recipes={recipes} weekStart={week} weekEnd={weekEnd}

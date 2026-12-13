@@ -905,3 +905,7 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-12: Simplified phone food assignment with an in-place searchable picker and optional multi-date assignment. [Work log](worklog/2026-12-12.md).
 
 - 2026-12-12: Dismiss the bulk food assignment panel after successful assignment. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Fixed activity assignment panel dismissal and verified one live assignment in the local phone-width planner. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Verified and fixed the under-Dinner Add activity path, including library visibility and panel dismissal. [Work log](worklog/2026-12-12.md).
