@@ -18,6 +18,7 @@ const loginSchema = z.object({
 });
 
 export function LoginPage() {
+
   const { login } = useAuth();
   const navigate = useNavigate();
   const { companySlug } = useParams();
@@ -61,7 +62,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       eyebrow="WELCOME BACK"
-      title={company ? `Log in to ${company.name}` : 'Log in to ZenX Dietitian'}
+      title={`${('Log in')} · ${company?.name ?? 'ZenX Dietitian'}`}
       subtitle="Pick up right where you left off."
       company={company}
     >
@@ -72,7 +73,7 @@ export function LoginPage() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email address</FormLabel>
+                <FormLabel>{('Email address')}</FormLabel>
                 <FormControl>
                   <Input type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                 </FormControl>
@@ -86,12 +87,12 @@ export function LoginPage() {
             render={({ field }) => (
               <FormItem>
                 <div className="flex items-center justify-between">
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{("Password")}</FormLabel>
                   <Link
                     to={companySlug ? `/${companySlug}/forgot-password` : '/forgot-password'}
                     className="text-xs font-semibold text-forest hover:underline"
                   >
-                    Forgot your password?
+                    {('Forgot your password?')}
                   </Link>
                 </div>
                 <FormControl>

@@ -1,24 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from '../db/pool.js';
 import { billingState, localBillingDay } from '../services/billingPolicy.js';
+import { creditReferralRewards } from '../services/referralRewards.js';
 
 export async function readBilling(clientId, companyId, conn = pool, lock = false) {
   const [rows] = await conn.execute(`SELECT * FROM client_billing WHERE client_id=? AND company_id=?${lock ? ' FOR UPDATE' : ''}`, [clientId, companyId]);
   if (!rows.length) return { configured: false, restricted: false, payments: [] };
   const r = rows[0];
-  const config = { totalMinor: Number(r.total_minor), currency: r.currency, dueDate: r.due_date, timezone: r.timezone,
+  const pricing = typeof r.pricing_details === 'string' ? JSON.parse(r.pricing_details) : r.pricing_details;
+  const config = { pricing: pricing ?? null, totalMinor: Number(r.total_minor), currency: r.currency, dueDate: r.due_date, timezone: r.timezone,
     paymentLink: r.payment_link, staffNote: r.staff_note, clientNote: r.client_note,
     autoDeactivate: Boolean(r.auto_deactivate), graceDays: r.grace_days, accessOverride: r.access_override,
     overrideUntil: r.override_until, overrideReason: r.override_reason };
   const [receipts] = await conn.execute(`SELECT * FROM client_payments WHERE client_id=? ORDER BY paid_on DESC, created_at DESC${lock ? ' FOR UPDATE' : ''}`, [clientId]);
   const payments = receipts.map((p) => ({ id: p.id, amountMinor: Number(p.amount_minor), method: p.method, paidOn: p.paid_on,
     reference: p.reference, note: p.note, voidedAt: p.voided_at, voidReason: p.void_reason }));
-  return { ...config, payments, ...billingState(config, payments) };
+  const [uses] = await conn.query(`SELECT u.*,c.currency,DATE_FORMAT(u.created_at,'%Y-%m-%d') AS created_day FROM referral_credit_uses u
+    JOIN referral_credits c ON c.id=u.credit_id AND c.company_id=? WHERE u.client_id=? ORDER BY u.created_at DESC,u.id DESC`, [companyId, clientId]);
+  const rewardUses = uses.map((u) => ({ id: u.id, amountMinor: Number(u.amount_minor), currency: u.currency,
+    paidOn: u.paid_on || u.created_day, paymentId: u.payment_id, reversedAt: u.reversed_at }));
+  return { ...config, payments, rewardUses, ...billingState(config, payments) };
 }
 export async function saveBillingConfig(clientId, companyId, config, actorId, conn) {
-  await conn.execute(`INSERT INTO client_billing (client_id,company_id,total_minor,currency,due_date,timezone,payment_link,staff_note,client_note)
-    VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE total_minor=VALUES(total_minor),currency=VALUES(currency),due_date=VALUES(due_date),timezone=VALUES(timezone),payment_link=VALUES(payment_link),staff_note=VALUES(staff_note),client_note=VALUES(client_note)`,
-  [clientId, companyId, config.totalMinor, config.currency, config.dueDate, config.timezone, config.paymentLink, config.staffNote, config.clientNote]);
+  await conn.execute(`INSERT INTO client_billing (client_id,company_id,total_minor,currency,due_date,timezone,payment_link,staff_note,client_note,pricing_details)
+    VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE total_minor=VALUES(total_minor),currency=VALUES(currency),due_date=VALUES(due_date),timezone=VALUES(timezone),payment_link=VALUES(payment_link),staff_note=VALUES(staff_note),client_note=VALUES(client_note),pricing_details=VALUES(pricing_details)`,
+  [clientId, companyId, config.totalMinor, config.currency, config.dueDate, config.timezone, config.paymentLink, config.staffNote, config.clientNote, config.pricing ? JSON.stringify(config.pricing) : null]);
   await auditBilling(clientId, actorId, 'config', config, conn);
 }
 export async function recordPayment(clientId, payment, actorId, conn) {
@@ -26,14 +32,17 @@ export async function recordPayment(clientId, payment, actorId, conn) {
   await conn.execute('INSERT INTO client_payments (id,client_id,amount_minor,method,paid_on,reference,note,recorded_by) VALUES (?,?,?,?,?,?,?,?)',
     [id, clientId, payment.amountMinor, payment.method, payment.paidOn, payment.reference, payment.note, actorId]);
   await auditBilling(clientId, actorId, 'receipt', { id, ...payment }, conn);
+  const [clients] = await conn.query("SELECT company_id FROM users WHERE id=? AND role='client'", [clientId]);
+  if (clients[0]) await creditReferralRewards(clientId, clients[0].company_id, actorId, conn);
+  return id;
 }
 export async function auditBilling(clientId, actorId, action, detail, conn) {
   await conn.execute('INSERT INTO billing_audit (id,client_id,actor_id,action,detail) VALUES (?,?,?,?,?)', [randomUUID(), clientId, actorId, action, JSON.stringify(detail)]);
 }
 export function publicBilling(billing) {
   if (!billing.configured) return { configured: false, restricted: false, payments: [] };
-  const { totalMinor, currency, dueDate, timezone, clientNote, paymentLink, paidMinor, remainingMinor, status, overdue, restricted, payments } = billing;
-  return { configured: true, totalMinor, currency, dueDate, timezone, clientNote, paymentLink, paidMinor, remainingMinor, status, overdue, restricted,
+  const { totalMinor, pricing, currency, dueDate, timezone, clientNote, paymentLink, paidMinor, remainingMinor, status, overdue, restricted, payments, rewardUses } = billing;
+  return { configured: true, totalMinor, pricing, currency, dueDate, timezone, clientNote, paymentLink, paidMinor, remainingMinor, status, overdue, restricted, rewardUses,
     payments: payments.map(({ id, amountMinor, method, paidOn, voidedAt }) => ({ id, amountMinor, method, paidOn, voidedAt })) };
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { MembershipPlanCard } from './MembershipPlanCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
@@ -32,7 +32,7 @@ export function ProgramPlansScreen() {
       <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">Available to every dietitian, for their clients</p>
-          <h1 className="mt-1 text-3xl text-forest">Plans</h1>
+          <h1 className="mt-1 text-3xl text-forest">Membership plans</h1>
           <p className="mt-1 text-muted-foreground">Create and manage the plans clients can be enrolled in.</p>
         </div>
         {canManage && <Button onClick={() => setCreateOpen(true)} className="rounded-full bg-coral text-white hover:bg-coral/90">
@@ -58,25 +58,8 @@ export function ProgramPlansScreen() {
       ) : !data?.length ? (
         <EmptyState icon={ClipboardList} title="No plans yet" description="Create the first plan clients can be enrolled in." />
       ) : (
-        <div className="portal-collection">
-          {data.map((plan) => (
-            <div key={plan._id} className="flex min-w-0 items-center gap-3 rounded-card border border-line bg-white p-5 shadow-soft">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <strong className="text-forest">{plan.name}</strong>
-                  <Badge variant={plan.active ? 'secondary' : 'outline'}>{plan.active ? 'Active' : 'Inactive'}</Badge>
-                </div>
-                {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
-              </div>
-              {canManage && <button
-                type="button"
-                onClick={() => setEditing(plan)}
-                className="shrink-0 text-sm font-semibold text-forest hover:underline"
-              >
-                Edit
-              </button>}
-            </div>
-          ))}
+        <div className="membership-plan-grid">
+          {data.map((plan) => <MembershipPlanCard key={plan._id} plan={plan} canManage={canManage} onEdit={() => setEditing(plan)} />)}
         </div>
       )}
 

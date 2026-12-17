@@ -37,7 +37,7 @@ export function EmailLogScreen() {
   }
 
   return (
-    <div className="portal-page">
+    <div className="portal-page admin-email-page">
       <div className="portal-page-heading mb-6">
         <p className="text-muted-foreground">Every email the app has sent or attempted</p>
         <h1 className="mt-1 text-3xl text-forest">Email log</h1>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 
 export const provisionCustomerSchema = z.object({
+  paymentSettings: z.record(z.unknown()).optional(),
   enquiryId: z.string().optional().nullable(),
   companyName: z.string().min(1),
   companySlug: z.string().min(1),

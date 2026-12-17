@@ -12,6 +12,16 @@ const owner = { ...admin, _id: 'owner', isMainAdmin: true };
 const client = { _id: 'client', role: 'client', assignedDietitian: 'dietitian' };
 const restricted = (user, patch) => ({ ...user, permissions: { ...getDefaultPermissions(user.role), ...patch } });
 
+test('referrals are client self-service and explicit dietitian grants with payment dependencies', () => {
+  assert.equal(canAccessPortal(client, '/practice/app/referrals'), true);
+  assert.equal(canAccessPortal({ ...client, billingRestricted: true }, '/practice/app/referrals'), false);
+  assert.equal(canAccessPortal(dietitian, '/practice/app/referrals'), false);
+  assert.equal(canAccessPortal(restricted(dietitian, { 'referrals.view': true }), '/practice/app/referrals'), true);
+  const enabled = permissionDraftAfterToggle(getDefaultPermissions('dietitian'), 'referrals.manage', true, PERMISSION_DEFINITIONS);
+  for (const key of ['referrals.manage', 'referrals.view', 'payments.manage', 'payments.view', 'clients.view']) assert.equal(enabled[key], true);
+  assert.equal(getEffectivePermissions(restricted(dietitian, { 'referrals.manage': true }))['referrals.manage'], false);
+});
+
 test('staff routes and direct URLs follow capability restrictions; client routes remain their own', () => {
   const viewer = restricted(admin, { 'diet_plans.view': false, 'messages.use': false, 'clients.view': false });
   assert.equal(canAccessPortal(viewer, '/practice/app/plan'), false);

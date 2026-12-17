@@ -194,6 +194,7 @@ export interface Followup {
  * check on its own (see application_access below).
  */
 export interface Company {
+  paymentSettings?: import('./payments').CompanyPaymentSettings;
   id: string;
   // Resolved by the API from this company's application grants, not the admin browser host.
   customer_login_url?: string | null;

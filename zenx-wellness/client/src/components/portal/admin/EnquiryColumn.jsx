@@ -10,7 +10,7 @@ export function EnquiryColumn({ status, label, enquiries, onStatusChange, onOpen
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-h-36 min-w-0 flex-col gap-2.5 rounded-card bg-cream p-2.5 transition-colors',
+        'enquiry-stage-column flex min-h-36 min-w-0 flex-col gap-2.5 rounded-card bg-cream p-2.5 transition-colors',
         isOver && 'bg-sage/40'
       )}
     >

@@ -1,3 +1,4 @@
+import { CarePageHero } from '@/components/portal/shared/CarePageHero';
 import { ClientDailyActivities } from '@/components/portal/activities/ClientDailyActivities';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -51,18 +52,7 @@ export function MealsScreen() {
 
   return (
     <div className="portal-page">
-      <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Your daily rhythm</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-forest">My daily plan</h1>
-          <p className="mt-1.5 text-muted-foreground">
-            {plan
-              ? `${plan.title} · ${formatCalendarDate(plan.week)} – ${formatCalendarDate(plan.weekEnd)}`
-              : 'Your meals and movement, planned with care. Choose a tab to get started.'}
-          </p>
-        </div>
-        {plan ? <DownloadPlanPdfButton planId={plan._id} /> : null}
-      </div>
+      <CarePageHero eyebrow="YOUR DAILY RHYTHM" title="Eat well. Move gently." description={plan ? `${plan.title} | ${formatCalendarDate(plan.week)} - ${formatCalendarDate(plan.weekEnd)}` : 'Your meals and movement, planned with care. Choose a tab to get started.'} icon={Utensils} action={plan ? <DownloadPlanPdfButton planId={plan._id} /> : null} />
 
       <Tabs defaultValue="meals">
         <TabsList className="mb-5"><TabsTrigger value="meals"><Utensils className="mr-2 size-4" aria-hidden="true" />Meals</TabsTrigger><TabsTrigger value="activities"><Dumbbell className="mr-2 size-4" aria-hidden="true" />Activities</TabsTrigger></TabsList>

@@ -1,3 +1,4 @@
+import { CarePageHero } from '@/components/portal/shared/CarePageHero';
 import { useEffect, useState } from 'react';
 import { MessageCircle, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,11 +22,8 @@ export function DietitianMessagesScreen() {
   const selected = data?.find((c) => c.client._id === selectedClientId) ?? null;
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-6">
-        <p className="text-muted-foreground">Stay close to your clients</p>
-        <h1 className="mt-1 text-3xl text-forest">Messages</h1>
-      </div>
+    <div className="portal-page dietitian-messages-page">
+      <CarePageHero eyebrow="CLIENT CONVERSATIONS" title="Keep the conversation going." description="Choose a client to review updates and respond to their questions." icon={MessageCircle} />
 
       {isLoading ? (
         <Skeleton className="h-[32rem] w-full" />
@@ -42,8 +40,8 @@ export function DietitianMessagesScreen() {
       ) : !data?.length ? (
         <EmptyState icon={Users} title="No clients yet" description="Once a client is assigned to you, you'll be able to message them here." />
       ) : (
-        <div className="grid gap-5 min-[900px]:grid-cols-[280px_1fr]">
-          <aside className="max-h-[32rem] overflow-y-auto rounded-card bg-white shadow-soft">
+        <div className="dietitian-message-workspace grid gap-5 min-[900px]:grid-cols-[280px_minmax(0,1fr)]">
+          <aside aria-label="Client conversations" className="dietitian-conversations max-h-[32rem] overflow-y-auto rounded-card bg-white shadow-soft">
             {data.map((conversation) => (
               <ConversationListItem
                 key={conversation.client._id}
@@ -54,7 +52,7 @@ export function DietitianMessagesScreen() {
             ))}
           </aside>
 
-          <section className="rounded-card bg-white shadow-soft">
+          <section className="min-w-0 overflow-hidden rounded-card border border-line bg-white shadow-soft">
             {selected ? (
               <MessageThread key={selected.client._id} clientId={selected.client._id} title={selected.client.name} peerId={selected.client._id} />
             ) : (

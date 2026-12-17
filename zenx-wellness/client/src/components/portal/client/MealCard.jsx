@@ -13,7 +13,7 @@ export function MealCard({ meal, onToggleEaten, onToggleSwap, isPending, canRequ
   const hasDetails = Boolean(recipe?.ingredients || recipe?.instructions || recipe?.kcal || recipe?.protein || recipe?.prepTime || recipe?.imageUrl || meal.notes);
   const macros = nutritionSummary(recipe, meal.servings);
   return <>
-    <article className={`flex h-full min-w-0 flex-col overflow-hidden rounded-card border bg-card shadow-soft ${meal.completed ? 'border-brand/30' : 'border-line'}`}>
+    <article className={`workspace-plan-card flex h-full min-w-0 flex-col overflow-hidden rounded-card border bg-card shadow-soft ${meal.completed ? 'border-brand/30' : 'border-line'}`}>
       <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3 ${meal.completed ? 'bg-sage/60' : 'bg-mist'}`}>
         <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{meal.time}</span>
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${meal.completed ? 'bg-brand text-white' : 'border border-line bg-card text-forest'}`}>{meal.completed && <Check className="size-3" aria-hidden="true" />}{meal.completed ? 'Eaten' : meal.swapRequested ? 'Swap requested' : 'Planned'}</span>

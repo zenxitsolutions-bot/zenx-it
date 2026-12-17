@@ -13,26 +13,26 @@
   /* Oat-and-sage palette, applied through the existing wellness token names so all role
      screens re-skin without changing their components or behavior.
      Keep semantic status colors distinct from the sage brand accents. */
-  --color-forest: #29382e; /* primary text and dark grounds */
-  --color-forest-2: #2f4435; /* deeper forest grounds */
-  --color-sage: #e9eddf; /* soft sage: avatars, hover states and muted surfaces */
-  --color-sage-deep: #344e3c; /* primary hover / secondary accent text */
-  --color-cream: #f7f5ef; /* recessed surface — list rows, inputs, table headers */
+  --color-forest: #243c32; /* primary text and dark grounds */
+  --color-forest-2: #193e30; /* deeper forest grounds */
+  --color-sage: #e8f0e7; /* soft sage: avatars, hover states and muted surfaces */
+  --color-sage-deep: #315d47; /* primary hover / secondary accent text */
+  --color-cream: #f5f7f2; /* recessed surface — list rows, inputs, table headers */
   --color-peach: #e9eddf; /* extra chart series fill */
-  --color-coral: #415d4b; /* forest green: primary actions and accents */
+  --color-coral: #32634d; /* forest green: primary actions and accents */
   --color-yellow: #f59e42;
-  --color-ink: #29382e;
-  --color-dim: #707a69;
-  --color-line: #e5e5dc;
+  --color-ink: #243c32;
+  --color-dim: #637168;
+  --color-line: #e1e8df;
 
   --color-navy: #29382e;
-  --color-brand: #415d4b;
-  --color-brand-strong: #344e3c;
+  --color-brand: #32634d;
+  --color-brand-strong: #234d3a;
   --color-brand-mid: #829571;
   --color-sky: #e9eddf;
-  --color-mist: #f7f5ef;
-  --color-positive: #22a06b;
-  --color-negative: #e85d5d;
+  --color-mist: #f5f7f4;
+  --color-positive: #18784e;
+  --color-negative: #c34545;
   --color-white: #ffffff;
 
   --color-hydration: #5b9bf3;
@@ -44,10 +44,10 @@
   --color-measure-ink: #5b3fc4;
 
   /* Light botanical rail, shared by admin, dietitian and client. */
-  --color-sidebar-bg: #f5f6ef;
-  --color-sidebar-hover: #e4e9dc;
-  --color-sidebar-text: #56634e;
-  --color-sidebar-line: #e1e5d8;
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-hover: #edf3e9;
+  --color-sidebar-text: #526358;
+  --color-sidebar-line: #e5ebe2;
 
   --color-status-new: #415d4b;
   --color-status-contacted: #7c5ce1;
@@ -68,12 +68,12 @@
 
   --color-brand-2: #829571;
 
-  --shadow-soft: 0 1px 2px rgba(55, 64, 43, 0.04), 0 4px 12px rgba(55, 64, 43, 0.05);
-  --shadow-lift: 0 2px 4px rgba(55, 64, 43, 0.06), 0 12px 28px rgba(55, 64, 43, 0.1);
-  --shadow-panel: 0 1px 2px rgba(55, 64, 43, 0.04), 0 8px 24px rgba(55, 64, 43, 0.06);
+  --shadow-soft: 0 2px 6px #1e382b04, 0 8px 24px #1e382b04;
+  --shadow-lift: 0 12px 32px #1e382b12;
+  --shadow-panel: 0 4px 12px #1e382b05, 0 16px 40px #1e382b08;
   --shadow-float: 0 12px 32px rgba(55, 64, 43, 0.14), 0 2px 8px rgba(55, 64, 43, 0.08);
 
-  --radius-card: 16px;
+  --radius-card: 18px;
   --radius-pill: 999px;
 }
 
@@ -128,12 +128,12 @@
   --primary-foreground: var(--color-white);
   --secondary: var(--color-forest);
   --secondary-foreground: var(--color-white);
-  --muted: #f7f5ef;
+  --muted: #f2f5ef;
   /* Direct hex, not var(--color-muted) — that name is owned by the @theme inline block above
      (it maps to --muted, the recessed *surface* color), so routing through it here would collapse
      "muted surface" and "text on a muted surface" onto the identical color.
      Muted olive text clears AA on the warm card and page surfaces. */
-  --muted-foreground: #697260;
+  --muted-foreground: #637168;
   --accent: var(--color-sage);
   --accent-foreground: var(--color-brand-strong);
   --destructive: var(--color-negative);

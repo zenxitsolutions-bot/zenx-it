@@ -1,3 +1,4 @@
+import { DietitianMatchPreview } from './DietitianMatchPreview';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -241,6 +242,7 @@ export function UserEditDialog({ open, onOpenChange, user, onResetPassword }) {
                         </SelectContent>
                       </Select>
                       <FormMessage />
+                      <DietitianMatchPreview dietitians={activeDietitians} value={field.value} />
                     </FormItem>
                   )}
                 />

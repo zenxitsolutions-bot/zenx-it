@@ -44,3 +44,37 @@
   [data-slot="dialog-content"] :is(input,textarea,select) { font-size:16px; }
   [data-slot="dialog-content"] [data-slot="button"] { min-height:44px; }
 }
+
+/* Keep the mobile portal within the visual viewport instead of clipping wide grid children. */
+@media (max-width:649px) {
+  .wellness-portal { width:100%; max-width:100%; grid-template-columns:minmax(0,1fr); overflow:visible; -webkit-text-size-adjust:100%; }
+  .wellness-portal > div.flex, .wellness-portal main, .wellness-portal .portal-page { width:100%; max-width:100%; min-width:0; }
+  .wellness-portal main .grid > *, .wellness-portal main :is(section,article) { min-width:0; max-width:100%; }
+  .wellness-portal main :is(p,small,dd,h1,h2,h3,strong) { overflow-wrap:anywhere; }
+  .wellness-portal main .flex > :is(div,dd) { min-width:0; }
+  .wellness-portal .portal-page-heading > div { flex-basis:100%; }
+  .wellness-portal .portal-page-heading > :is(a,button) { max-width:100%; white-space:normal; }
+  .wellness-portal .phone-stats > a { padding:0; }
+  .wellness-portal .phone-stats > a > div { padding:14px; }
+  .wellness-portal .phone-stats > * > div:first-child > span:first-child,
+  .wellness-portal .phone-stats > a > div > div:first-child > span:first-child { min-width:0; overflow-wrap:anywhere; }
+  .wellness-portal .phone-stats .shrink-0:has(>svg) { width:28px; height:28px; }
+  .wellness-portal main dl dd { min-width:0; overflow-wrap:anywhere; }
+  .wellness-portal .phone-today-meal > .flex { flex-wrap:wrap; gap:12px; }
+  .wellness-portal .phone-today-meal > .flex > .flex-1 { flex-basis:calc(100% - 80px); }
+  .wellness-portal .phone-today-meal .truncate { white-space:normal; }
+  .wellness-portal .phone-recent-enquiries { min-width:0; }
+  .wellness-portal .phone-recent-enquiries thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .wellness-portal .phone-recent-enquiries :is(tbody,tr) { display:block; width:100%; }
+  .wellness-portal .phone-recent-enquiries tr { padding:10px 14px; }
+  .wellness-portal .phone-recent-enquiries td { display:grid; grid-template-columns:70px minmax(0,1fr); gap:10px; padding:7px 0; text-align:left; overflow-wrap:anywhere; }
+  .wellness-portal .phone-recent-enquiries td::before { content:attr(data-label); color:var(--color-muted-foreground); font-size:12px; }
+  .wellness-portal .phone-recent-enquiries td > * { min-width:0; }
+  .wellness-portal .phone-recent-enquiries td:nth-child(2) { display:block; padding-left:80px; }
+  .wellness-portal .phone-recent-enquiries td:nth-child(2)::before { display:block; margin-left:-80px; float:left; }
+  .wellness-portal > div.flex > header { padding-left:max(14px,env(safe-area-inset-left,0px)); padding-right:max(14px,env(safe-area-inset-right,0px)); }
+  .phone-bottom-nav { padding-left:max(8px,env(safe-area-inset-left,0px)); padding-right:max(8px,env(safe-area-inset-right,0px)); }
+}
+@media (max-width:359px) {
+  .wellness-portal .phone-stats { grid-template-columns:minmax(0,1fr); }
+}

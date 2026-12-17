@@ -140,7 +140,7 @@ export default function CustomerDetailPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)}>
               <Pencil size={13} /> Edit
             </Button>

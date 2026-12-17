@@ -1,3 +1,4 @@
+import { ProfileTabIntro } from './ProfileTabIntro';
 import { lazy, Suspense, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -41,7 +42,7 @@ export function ClientProfileScreen() {
   const { data: client, isLoading, isError, refetch } = useClient(id);
 
   return (
-    <div className="portal-page">
+    <div className="portal-page client-profile-page">
       <button
         type="button"
         onClick={() => navigate(`/${companySlug}/app/clients`)}
@@ -79,7 +80,7 @@ export function ClientProfileScreen() {
           {resetOpen && <ResetUserPasswordDialog open onOpenChange={setResetOpen} user={client} />}
 
           <Tabs defaultValue="overview">
-            <TabsList className="h-auto flex-wrap">
+            <TabsList className="profile-tab-navigation h-auto flex-wrap">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="progress">Progress</TabsTrigger>
               {hasPermission(user, 'diet_plans.view') && <TabsTrigger value="meals">Meal plans</TabsTrigger>}
@@ -88,34 +89,34 @@ export function ClientProfileScreen() {
               {hasPermission(user, 'payments.view') && <TabsTrigger value="payments">Payments</TabsTrigger>}
               {hasPermission(user, 'calls.manage') && <TabsTrigger value="settings">Settings</TabsTrigger>}
             </TabsList>
-            {hasPermission(user, 'payments.view') && <TabsContent value="payments" className="mt-4"><Suspense fallback={TAB_FALLBACK}><ClientBillingPanel clientId={client._id} /></Suspense></TabsContent>}
+            {hasPermission(user, 'payments.view') && <TabsContent value="payments" className="mt-4 profile-tab-view profile-payments-view"><ProfileTabIntro section="payments" /><Suspense fallback={TAB_FALLBACK}><ClientBillingPanel clientId={client._id} /></Suspense></TabsContent>}
 
-            <TabsContent value="overview" className="mt-4">
+            <TabsContent value="overview" className="mt-4 profile-tab-view profile-overview-view"><ProfileTabIntro section="overview" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ClientOverviewTab client={client} />
               </Suspense>
             </TabsContent>
-            <TabsContent value="progress" className="mt-4">
+            <TabsContent value="progress" className="mt-4 profile-tab-view profile-progress-view"><ProfileTabIntro section="progress" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ClientProgressTab clientId={client._id} />
               </Suspense>
             </TabsContent>
-            {hasPermission(user, 'diet_plans.view') && <TabsContent value="meals" className="mt-4">
+            {hasPermission(user, 'diet_plans.view') && <TabsContent value="meals" className="mt-4 profile-tab-view profile-meals-view"><ProfileTabIntro section="meals" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ClientMealsTab clientId={client._id} />
               </Suspense>
             </TabsContent>}
-            {hasPermission(user, 'calls.view') && <TabsContent value="calls" className="mt-4">
+            {hasPermission(user, 'calls.view') && <TabsContent value="calls" className="mt-4 profile-tab-view profile-calls-view"><ProfileTabIntro section="calls" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ClientCallsTab clientId={client._id} />
               </Suspense>
             </TabsContent>}
-            <TabsContent value="notes" className="mt-4">
+            <TabsContent value="notes" className="mt-4 profile-tab-view profile-notes-view"><ProfileTabIntro section="notes" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ClientNotesTab clientId={client._id} />
               </Suspense>
             </TabsContent>
-            {hasPermission(user, 'calls.manage') && <TabsContent value="settings" className="mt-4">
+            {hasPermission(user, 'calls.manage') && <TabsContent value="settings" className="mt-4 profile-tab-view profile-settings-view"><ProfileTabIntro section="settings" />
               <Suspense fallback={TAB_FALLBACK}>
                 <ConsultationScheduleTab clientId={client._id} />
               </Suspense>

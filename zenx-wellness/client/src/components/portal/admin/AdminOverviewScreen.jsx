@@ -1,3 +1,5 @@
+import { AdminWorkspaceHero } from './AdminWorkspaceHero';
+import { canAccessPortal, hasPermission, creatableRoles } from '@/lib/permissions';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -77,32 +79,21 @@ export function AdminOverviewScreen() {
   const prev = months.length > 1 ? months[months.length - 2] : undefined;
 
   const actions = [
-    { label: 'Add Enquiry', to: `${base}/enquiries?create=1`, icon: Plus },
-    { label: 'Add User', to: `${base}/users?create=1`, icon: UserPlus },
-    { label: 'Schedule Follow-up', to: `${base}/enquiries`, icon: CalendarClock },
-    { label: 'Enquiry calls', to: `${base}/calls`, icon: Phone },
-    { label: 'Add Recipes', to: `${base}/recipes?create=1`, icon: UtensilsCrossed },
-    { label: 'Create Plan', to: `${base}/plans?create=1`, icon: ClipboardList },
-  ];
+    { label: 'Add Enquiry', to: `${base}/enquiries?create=1`, icon: Plus, allowed: hasPermission(user, 'enquiries.manage') },
+    { label: 'Add User', to: `${base}/users?create=1`, icon: UserPlus, allowed: creatableRoles(user).length > 0 },
+    { label: 'Schedule Follow-up', to: `${base}/enquiries`, icon: CalendarClock, allowed: hasPermission(user, 'enquiries.manage') },
+    { label: 'Enquiry calls', to: `${base}/calls`, icon: Phone, allowed: true },
+    { label: 'Add Recipes', to: `${base}/recipes?create=1`, icon: UtensilsCrossed, allowed: hasPermission(user, 'recipes.manage') },
+    { label: 'Create Plan', to: `${base}/plans?create=1`, icon: ClipboardList, allowed: hasPermission(user, 'program_plans.manage') },
+  ].filter((action) => action.allowed && canAccessPortal(user, action.to.split('?')[0]));
 
   return (
-    <div className="portal-page flex flex-col gap-5">
-      <div className="portal-page-heading flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl text-forest">
-            {greeting()}, {firstName}!
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Here's what's happening with your business today.</p>
-        </div>
-        <div className="rounded-lg border border-line bg-white px-3.5 py-2 text-right">
-          <p className="text-xs font-semibold text-forest">{todayLabel}</p>
-          <p className="text-[11px] text-dim">{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
-        </div>
-      </div>
+    <div className="portal-page portal-overview admin-dashboard flex flex-col gap-5">
+      <AdminWorkspaceHero greeting={greeting()} name={firstName} date={todayLabel} timezone={Intl.DateTimeFormat().resolvedOptions().timeZone} />
 
       {isLoading ? (
         <>
-          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 min-[1450px]:grid-cols-6">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-36 w-full rounded-card" />
             ))}
@@ -123,7 +114,7 @@ export function AdminOverviewScreen() {
         <>
           <AdminTodayStrip today={data.today ?? { newEnquiriesToday: 0, followupsToday: data.followUpsToday, overdueFollowups: 0, callsScheduledToday: data.followUpsToday }} />
 
-          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 min-[1450px]:grid-cols-6">
             <AdminKpiCard
               label="Total Enquiries"
               tone="blue"
@@ -181,7 +172,7 @@ export function AdminOverviewScreen() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-white p-4 shadow-soft">
+          <div className="admin-quick-actions">
             <span className="mr-1 text-[11px] font-semibold tracking-wider text-dim uppercase">Quick actions</span>
             {actions.map((a) => (
               <Button key={a.label} asChild variant="outline" size="sm">
@@ -244,7 +235,7 @@ export function AdminOverviewScreen() {
               <p className="px-5 pt-4 pb-10 text-center text-sm text-dim">No enquiries yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-sm">
+                <table className="phone-recent-enquiries w-full min-w-[560px] text-sm">
                   <thead>
                     <tr className="border-y border-line bg-cream/60 text-left text-[10px] tracking-wider text-dim uppercase">
                       <th className="px-5 py-2.5 font-semibold">Name</th>
@@ -256,21 +247,21 @@ export function AdminOverviewScreen() {
                   <tbody>
                     {data.recentEnquiries.map((e) => (
                       <tr key={e._id} className="border-b border-line/70 transition last:border-0 hover:bg-cream/70">
-                        <td className="px-5 py-3">
+                        <td data-label="Name" className="px-5 py-3">
                           <Link to={`${base}/enquiries`} className="font-medium text-forest hover:text-coral">
                             {e.name}
                           </Link>
                         </td>
-                        <td className="px-3 py-3">
+                        <td data-label="Contact" className="px-3 py-3">
                           <p className="text-muted-foreground">{e.email}</p>
                           {e.phone && <p className="text-[11px] text-dim">{e.phone}</p>}
                         </td>
-                        <td className="px-3 py-3">
+                        <td data-label="Status" className="px-3 py-3">
                           <span className={cn('inline-flex rounded-pill px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase', STATUS_CHIP[e.status])}>
                             {e.status === 'closed' ? 'Lost' : e.status}
                           </span>
                         </td>
-                        <td className="px-5 py-3 text-right text-xs text-dim">{formatReceived(e.createdAt)}</td>
+                        <td data-label="Received" className="px-5 py-3 text-right text-xs text-dim">{formatReceived(e.createdAt)}</td>
                       </tr>
                     ))}
                   </tbody>

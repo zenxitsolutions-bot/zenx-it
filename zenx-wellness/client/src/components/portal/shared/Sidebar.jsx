@@ -1,3 +1,6 @@
+import { getPortalHome } from '@/lib/portalHome';
+import { useState } from 'react';
+import { NavigationSearch } from './NavigationSearch';
 import { AdminSidebarGroups } from './AdminSidebarGroups';
 import { SidebarNavItem } from './SidebarNavItem';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
@@ -21,7 +24,10 @@ function formatWebsiteLabel(website) {
 // the drawer close itself when a link is clicked.
 export function Sidebar({ onNavigate }) {
   const { user } = useAuth();
-  const items = portalItemsFor(user);
+
+  const [search, setSearch] = useState('');
+  const items = portalItemsFor(user).filter((item) => item.label.toLowerCase().includes(search.trim().toLowerCase()));
+  const navigate = () => { setSearch(''); onNavigate?.(); };
   const canCareMessage = user.role === 'client' || (user.role === 'dietitian' && hasPermission(user, 'messages.use'));
   const canSupportMessage = (user.role === 'dietitian' || user.role === 'admin') && hasPermission(user, 'messages.use');
   const { data: unread } = useUnreadMessageCount(canCareMessage);
@@ -36,7 +42,7 @@ export function Sidebar({ onNavigate }) {
   return (
     <div className="wellness-sidebar flex h-full flex-col overflow-hidden border-r border-sidebar-line bg-sidebar-bg px-3 py-3 text-sidebar-text">
       <div className="mb-3 flex flex-col items-center text-center">
-        <Link to="/" className="flex w-full flex-col items-center font-display tracking-wide text-forest">
+        <Link to={getPortalHome(user.role, user.companySlug)} onClick={onNavigate} aria-label="Go to dashboard" className="flex w-full flex-col items-center font-display tracking-wide text-forest">
           {company?.logoUrl ? (
             <img
               src={company.logoUrl}
@@ -63,8 +69,10 @@ export function Sidebar({ onNavigate }) {
         )}
       </div>
 
+      <NavigationSearch value={search} onChange={setSearch} />
       <nav aria-label="Main navigation" className="grid min-h-0 flex-1 auto-rows-max gap-0.5 overflow-y-auto">
-        {user.role === 'admin' ? <AdminSidebarGroups items={items} companySlug={user.companySlug} onNavigate={onNavigate} unreadCount={supportUnreadCount} /> : items.map((item)=><SidebarNavItem key={item.to} item={item} companySlug={user.companySlug} onNavigate={onNavigate} unreadCount={unreadCount} />)}
+        {!items.length && <p role="status" className="px-3 py-5 text-sm text-muted-foreground">No matching pages. Try another name.</p>}
+        {user.role === 'admin' ? <AdminSidebarGroups items={items} companySlug={user.companySlug} onNavigate={navigate} unreadCount={supportUnreadCount} /> : items.map((item)=><SidebarNavItem key={item.to} item={item} companySlug={user.companySlug} onNavigate={navigate} unreadCount={unreadCount} />)}
       </nav>
 
       <SidebarAccountFooter />

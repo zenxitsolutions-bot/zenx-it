@@ -49,8 +49,8 @@ export function DietitianReportCard({ report }) {
   }
 
   return (
-    <article className="rounded-card bg-white p-5 shadow-soft">
-      <div className="flex items-start justify-between gap-3">
+    <article className="record-review-card rounded-card border border-line bg-white p-5 shadow-soft">
+      <div className="record-review-card-heading flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-full bg-cream text-forest">
             <FileText className="size-5" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function DietitianReportCard({ report }) {
           <div>
             <strong className="block text-sm text-forest">{report.client?.name ?? 'Client'}</strong>
             <span className="text-xs text-muted-foreground">
-              <button type="button" onClick={() => setViewerOpen(true)} className="font-semibold text-forest hover:underline">
+              <button type="button" onClick={() => setViewerOpen(true)} className="break-all text-left font-semibold text-forest hover:underline">
                 {report.fileName}
               </button>{' '}
               · Uploaded {formatDate(report.createdAt)}
@@ -95,6 +95,8 @@ export function DietitianReportCard({ report }) {
         </div>
       </div>
 
+      <Button type="button" variant="outline" className="record-open-button" onClick={() => setViewerOpen(true)}><FileText size={16} aria-hidden="true" />Open document</Button>
+
       {report.feedback.length > 0 && (
         <div className="mt-4 grid gap-2 border-t border-line pt-4">
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -114,6 +116,7 @@ export function DietitianReportCard({ report }) {
 
       {canReview && <form onSubmit={submit} className="mt-4 flex gap-2 border-t border-line pt-4">
         <Textarea
+          aria-label={`Feedback for ${report.fileName}`}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Add feedback for this client…"

@@ -189,7 +189,7 @@ for (const [label, options] of [
   assert.ok(f.queries.every(({ sql }) => !sql.startsWith('INSERT')));
 });
 
-test('signed owner SSO atomically initializes ownership and hydrates all 29 permissions despite old denied overrides', async (t) => {
+test('signed owner SSO atomically initializes ownership and hydrates all registered permissions despite old denied overrides', async (t) => {
   const f = fixture(t);
   const payload = proof();
   const result = await f.redeem(f.sign(payload));
@@ -197,7 +197,6 @@ test('signed owner SSO atomically initializes ownership and hydrates all 29 perm
   assert.ok(result.body.accessToken);
   assert.equal(result.body.user.isMainAdmin, true);
   assert.equal(result.body.user.permissionsConfigured, true);
-  assert.equal(PERMISSION_KEYS.length, 29);
   assert.deepEqual(result.body.user.permissions, Object.fromEntries(PERMISSION_KEYS.map((key) => [key, true])));
   assert.deepEqual(result.body.user.permissionOverrides, allDenied);
   assert.equal(result.body.user.passwordHash, undefined);
@@ -364,7 +363,7 @@ test('recreated source company cannot claim an unlinked existing owner through a
   assert.equal(f.events.includes('begin'), false);
 });
 
-test('exact source company and signed owner proof safely link an unlinked same-email admin and grant all 29 permissions', async (t) => {
+test('exact source company and signed owner proof safely link an unlinked same-email admin and grant all registered permissions', async (t) => {
   const f = fixture(t, { user: { zenx_user_id: null } });
   const result = await f.redeem(f.sign());
   assert.equal(result.error, undefined);
@@ -372,7 +371,6 @@ test('exact source company and signed owner proof safely link an unlinked same-e
   assert.equal(f.row.company_id, companyId);
   assert.equal(result.body.user.isMainAdmin, true);
   assert.equal(result.body.user.permissionsConfigured, true);
-  assert.equal(PERMISSION_KEYS.length, 29);
   assert.deepEqual(result.body.user.permissions, Object.fromEntries(PERMISSION_KEYS.map((key) => [key, true])));
   assert.deepEqual(result.body.user.permissionOverrides, allDenied);
   assert.deepEqual(f.state().control, { company_id: companyId, main_admin_user_id: ownerId });

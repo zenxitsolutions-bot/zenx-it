@@ -10,7 +10,7 @@ export function AdminTodayStrip({ today }) {
   ];
 
   return (
-    <div className="rounded-card border border-coral/25 bg-gradient-to-r from-coral/[0.07] to-transparent p-5">
+    <div className="admin-today-strip rounded-card border border-line bg-white p-5">
       <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-coral uppercase">
         <Sparkles size={13} /> Today
       </div>

@@ -76,7 +76,7 @@ export function MessageThread({ clientId, title, peerId }) {
   }
 
   return (
-    <div className="flex h-[32rem] flex-col">
+    <div className="care-message-thread flex h-[32rem] flex-col">
       {(title || peerId) && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -87,7 +87,7 @@ export function MessageThread({ clientId, title, peerId }) {
         </div>
       )}
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4" onScroll={(event) => {
+      <div ref={scrollRef} className="care-message-scroll flex-1 overflow-y-auto p-4" onScroll={(event) => {
         const element = event.currentTarget;
         nearBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
       }}>
@@ -152,6 +152,7 @@ export function MessageThread({ clientId, title, peerId }) {
           placeholder="Write a message…"
           rows={1}
           className="max-h-32 flex-1 resize-none"
+          aria-label="Your message"
         />
         <Button
           type="submit"

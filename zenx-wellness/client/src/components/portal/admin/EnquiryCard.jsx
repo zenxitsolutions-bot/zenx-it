@@ -28,7 +28,7 @@ export function EnquiryCard({ enquiry, onStatusChange, onOpenDetail, isPending }
       {...attributes}
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cn(
-        'grid min-w-0 cursor-grab gap-2 rounded-xl border border-line bg-white p-3 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-sage-deep active:cursor-grabbing',
+        'enquiry-stage-card grid min-w-0 cursor-grab gap-2 rounded-xl border border-line bg-white p-3 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-sage-deep active:cursor-grabbing',
         isDragging && 'opacity-40'
       )}
     >

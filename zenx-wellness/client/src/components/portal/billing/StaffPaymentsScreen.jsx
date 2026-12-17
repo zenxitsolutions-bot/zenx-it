@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { PaymentOverviewCards } from './PaymentOverviewCards';
 import { useMemo, useState } from 'react';
 import { useBillingOverview } from '@/hooks/useBilling';
@@ -17,11 +18,11 @@ export function StaffPaymentsScreen() {
   const upcoming = clients.filter((c) => c.configured && c.remainingMinor > 0 && c.dueDate && !c.pastDue).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
   const history = (data?.history ?? []).filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()));
   const selectedClient = data?.clients.find((c) => c.id === selected);
-  return <div className="portal-page space-y-5">
+  return <div className="portal-page staff-payments-page space-y-5">
     <div className="portal-page-heading flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl text-forest">Payments</h1><p className="text-sm text-muted-foreground">Client balances, due payments and payment history.</p></div><Button variant="outline" onClick={() => refetch()}>Refresh</Button></div>
     {isLoading ? <p>Loading payments...</p> : isError ? <p role="alert">Could not load payments. Please try Refresh.</p> : <>
       <PaymentOverviewCards clients={clients} />
-      <Input aria-label="Search payments by client name" placeholder="Search client name..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="payment-search"><Search className="size-4" aria-hidden="true" /><Input aria-label="Search payments by client name" placeholder="Search by client name" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <Tabs defaultValue="all">
         <TabsList className="h-auto flex-wrap"><TabsTrigger value="past-due">Past due ({pastDue.length})</TabsTrigger><TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger><TabsTrigger value="history">Payment history</TabsTrigger><TabsTrigger value="all">All clients ({clients.length})</TabsTrigger></TabsList>
         <TabsContent value="past-due"><p className="mb-3 text-sm text-muted-foreground">Unpaid balances after the due date. Access can remain active during grace days or a manual override.</p><PaymentRows rows={pastDue} onSelect={setSelected} empty="No past-due payments." /></TabsContent>
@@ -31,7 +32,7 @@ export function StaffPaymentsScreen() {
       </Tabs>
       <p className="text-xs text-muted-foreground">Set a due date to track upcoming and past-due payments. Open a client to view receipts, record a payment or manage access.</p>
       <Dialog open={Boolean(selectedClient)} onOpenChange={(open) => { if (!open) setSelected(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>{selectedClient?.name}</DialogTitle><DialogDescription>Payments and account access.</DialogDescription></DialogHeader>{selectedClient && <ClientBillingPanel key={selected} clientId={selected} />}</DialogContent>
+        <DialogContent className="billing-workspace-dialog sm:max-w-6xl"><DialogHeader className="billing-workspace-header"><DialogTitle>{selectedClient?.name}</DialogTitle><DialogDescription>Manage payments, fee details and account access.</DialogDescription></DialogHeader><div className="billing-workspace-body">{selectedClient && <ClientBillingPanel key={selected} clientId={selected} />}</div></DialogContent>
       </Dialog>
     </>}
   </div>;

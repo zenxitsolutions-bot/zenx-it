@@ -1,3 +1,5 @@
+import { PaymentSetupFields } from './PaymentSetupFields';
+import { emptyPayments } from '../../types/payments';
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Modal } from "../ui/Modal";
@@ -33,6 +35,7 @@ interface AddCustomerModalProps {
  * converting a lead (ConvertFlow), just without an Enquiry to seed the fields.
  */
 export function AddCustomerModal({ open, onClose }: AddCustomerModalProps) {
+  const [paymentSettings, setPaymentSettings] = useState(emptyPayments);
   const { profile } = useAuth();
   const { toast } = useToast();
   const [companyName, setCompanyName] = useState("");
@@ -59,6 +62,7 @@ export function AddCustomerModal({ open, onClose }: AddCustomerModalProps) {
 
   useEffect(() => {
     if (open) {
+      setPaymentSettings(emptyPayments());
       setCompanyName("");
       setCompanySlug("");
       setSlugTouched(false);
@@ -99,7 +103,8 @@ export function AddCustomerModal({ open, onClose }: AddCustomerModalProps) {
     setSaving(true);
     setError(null);
     try {
-      await provisioningService.provisionCustomer({
+      const result = await provisioningService.provisionCustomer({
+        paymentSettings,
         enquiryId: null,
         companyName,
         companySlug,
@@ -120,6 +125,8 @@ export function AddCustomerModal({ open, onClose }: AddCustomerModalProps) {
         status: accountStatus,
         subscriptionPlan,
       });
+      if (result.company.paymentSettings?.syncPending) toast("Customer created. Payment setup saved; sync to the dietitian application is pending.");
+      setPaymentSettings(emptyPayments());
       setReveal(true);
     } catch (err) {
       // Without this the rejection escaped to the console and the form just went idle — the admin
@@ -291,6 +298,7 @@ export function AddCustomerModal({ open, onClose }: AddCustomerModalProps) {
           </div>
         </FieldWrap>
 
+        {(access === "zenx-dietitian" || access === "both") && <PaymentSetupFields value={paymentSettings} onChange={setPaymentSettings} />}
         {error && (
           <div className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-dangerInk">
             <AlertCircle size={14} />

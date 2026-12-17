@@ -20,14 +20,14 @@ function mapEnquiry(row) {
   };
 }
 
-export async function createEnquiry({ companyId, goal, name, email, phone, preferredSlot = null, note = null }) {
+export async function createEnquiry({ companyId, goal, name, email, phone, preferredSlot = null, note = null }, conn = pool) {
   if (!companyId) throw new Error('createEnquiry: companyId is required');
   const id = newId();
-  await pool.query(
+  await conn.query(
     'INSERT INTO enquiries (id, company_id, goal, name, email, phone, preferred_slot, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [id, companyId, goal, name, email, phone, preferredSlot, note]
   );
-  return findEnquiryById(id);
+  return findEnquiryById(id, conn);
 }
 
 // filter: { companyId, status? } — companyId required, same reasoning as User.js#listUsers.

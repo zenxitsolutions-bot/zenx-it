@@ -11,7 +11,7 @@ export function PlannerLibrary({ recipes, activities, kind, onKindChange, select
   const filtered = items.filter((item) => (category === 'All' || (item.mealType ?? item.category) === category) && `${item.title ?? item.name} ${item.equipment ?? ''}`.toLowerCase().includes(search.toLowerCase()));
   const disabled = busy || !(kind === 'food' ? canFood : canActivities);
   function changeKind(value) { onKindChange(value); setCategory('All'); }
-  return <aside className="h-fit rounded-card border border-line bg-card p-4 shadow-soft xl:sticky xl:top-24">
+  return <aside className="workspace-library h-fit rounded-card border border-line bg-card p-4 shadow-soft xl:sticky xl:top-24">
     <h2 className="mb-3 text-xl text-forest">Add to plan</h2>
     <div className="mb-3 flex gap-2" role="group" aria-label="Planner library"><Button className="flex-1" size="sm" variant={kind === 'food' ? 'default' : 'outline'} disabled={!canBrowseFood} onClick={() => changeKind('food')}><Utensils className="size-3.5" />Food</Button><Button className="flex-1" size="sm" variant={kind === 'activity' ? 'default' : 'outline'} disabled={!canBrowseActivities} onClick={() => changeKind('activity')}><Dumbbell className="size-3.5" />Activities</Button></div>
     <label className="relative mb-3 block"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Search planner library" className="pl-9" placeholder={kind === 'food' ? 'Search food...' : 'Search activities...'} value={search} onChange={(e) => setSearch(e.target.value)} /></label>

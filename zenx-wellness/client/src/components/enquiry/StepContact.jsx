@@ -53,6 +53,11 @@ export function StepContact({ form }) {
             </FormItem>
           )}
         />
+        <FormField control={form.control} name="referralCode" render={({ field }) => (
+          <FormItem><FormLabel>Referral code (optional)</FormLabel><FormControl>
+            <Input {...field} placeholder="Code from a friend" autoCapitalize="characters" maxLength={32} />
+          </FormControl><FormMessage /></FormItem>
+        )} />
       </div>
     </div>
   );

@@ -288,9 +288,9 @@ export default function CustomersListPage() {
                   )}
                 </div>
 
-                <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
+                <div className="mt-auto flex flex-wrap gap-2 items-center justify-between border-t border-border pt-3">
                   <p className="text-xs text-dim">Since {formatDate(c.created_at)}</p>
-                  <Button size="sm" variant="secondary" onClick={() => setEditing({ company: c, contact })}>
+                      <Button size="sm" variant="secondary" onClick={() => setEditing({ company: c, contact })}>
                     <Pencil size={13} /> Edit
                   </Button>
                 </div>

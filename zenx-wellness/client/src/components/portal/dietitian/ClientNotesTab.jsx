@@ -34,8 +34,8 @@ export function ClientNotesTab({ clientId }) {
   }
 
   return (
-    <div className="grid gap-5">
-      {hasPermission(user, 'clients.edit') && <form onSubmit={submit} className="rounded-card bg-white p-4 shadow-soft">
+    <div className="profile-notes-grid grid gap-5">
+      {hasPermission(user, 'clients.edit') && <form onSubmit={submit} className="profile-note-composer rounded-card bg-white p-4 shadow-soft">
         <label className="block">
           <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Add a note</span>
           <Textarea
@@ -57,6 +57,7 @@ export function ClientNotesTab({ clientId }) {
         </div>
       </form>}
 
+      <section className="profile-note-history"><h3>Care notes</h3><p>Updates and context from the care team.</p>
       {isLoading ? (
         <Skeleton className="h-24 w-full" />
       ) : isError ? (
@@ -78,6 +79,7 @@ export function ClientNotesTab({ clientId }) {
           ))}
         </div>
       )}
+      </section>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { BillingAccountRail } from './BillingAccountRail';
 import { useAuth } from '@/hooks/useAuth';
 import { useBilling } from '@/hooks/useBilling';
 import { hasPermission } from '@/lib/permissions';
@@ -17,15 +18,16 @@ export function ClientBillingPanel({ clientId }) {
   const canAccess = hasPermission(user,'payments.automation') || hasPermission(user,'payments.access');
   if (isLoading) return <p>Loading payments...</p>;
   if (isError) return <div>Could not load payments. <Button onClick={() => refetch()}>Try again</Button></div>;
-  return <div className="min-w-0">
-    <Tabs value={tab ?? (data.configured || !canManage ? 'overview' : 'details')} onValueChange={setTab}>
-      <TabsList className="mb-3 h-auto w-full flex-wrap justify-start">
+  return <div className="billing-client-workspace min-w-0">
+    <BillingAccountRail data={data} canManage={canManage} onTab={setTab} />
+    <Tabs className="billing-workspace-tabs" value={tab ?? (data.configured || !canManage ? 'overview' : 'details')} onValueChange={setTab}>
+      <TabsList className="billing-workspace-navigation mb-3 h-auto w-full flex-wrap justify-start">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         {data.configured && <TabsTrigger value="history">History</TabsTrigger>}
         {hasPermission(user,'payments.manage') && <><TabsTrigger value="details">Fee details</TabsTrigger>{data.configured && <TabsTrigger value="record">Record payment</TabsTrigger>}</>}
         {data.configured && (hasPermission(user,'payments.automation') || hasPermission(user,'payments.access')) && <TabsTrigger value="access">Access</TabsTrigger>}
       </TabsList>
-      <TabsContent value="overview"><BillingStaffOverview data={data} canManage={canManage} canAccess={canAccess} onTab={setTab} /></TabsContent>
+      <TabsContent value="overview"><BillingStaffOverview save={save} saving={saving} data={data} canManage={canManage} canAccess={canAccess} onTab={setTab} /></TabsContent>
       {data.configured && <TabsContent value="history"><BillingPaymentHistory data={data} staff /></TabsContent>}
       {hasPermission(user,'payments.manage') && <><TabsContent value="details"><BillingConfigForm data={data} save={save} saving={saving} /></TabsContent>{data.configured && <TabsContent value="record"><RecordPaymentForm data={data} save={save} saving={saving} /></TabsContent>}</>}
       {data.configured && (hasPermission(user,'payments.automation') || hasPermission(user,'payments.access')) && <TabsContent value="access"><BillingAccessForm data={data} save={save} saving={saving} /></TabsContent>}

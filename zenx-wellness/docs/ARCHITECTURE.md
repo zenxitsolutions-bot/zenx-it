@@ -8,6 +8,19 @@ Nourishly is a monorepo with two independently run apps:
   preset re-themed onto the legacy palette in `client/src/index.css`).
 - **`server/`** — Node.js + Express (ESM), MySQL via `mysql2` (hand-written SQL, no ORM).
 
+## Shared UI system (2026-12-15)
+
+`client/src/index.css` owns the colour, typography and primitive theme tokens. `mobile.css`
+retains phone-specific component layouts and viewport fixes. `experience.css`, imported last,
+applies the common visual treatment across all three portal roles, public/auth controls,
+forms/dialogs, dashboards, collection cards, the planner and scheduler. Its responsive rules
+preserve the existing bottom tabs and touch targets; no new image assets or dependencies are used.
+
+Sidebar search filters only the already permission-filtered `portalItemsFor(user)` list.
+The desktop rail and phone drawer share that same search/navigation component. The header
+uses the existing viewer timezone and route context; APIs, permissions and financial/planning
+logic are independent of this presentation layer.
+
 ## Auth flow
 
 - Access token: short-lived JWT, returned in the response body on login/register/refresh, held

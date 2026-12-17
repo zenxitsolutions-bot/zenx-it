@@ -1,4 +1,6 @@
 import express from 'express';
+import { checkoutRouter, razorpayWebhook } from './routes/checkout.routes.js';
+import { referralRouter } from './routes/referral.routes.js';
 import { billingRouter } from './routes/billing.routes.js';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -50,6 +52,7 @@ app.use(
 );
 morgan.token('safe-path', (req) => req.path);
 app.use(morgan(':method :safe-path :status :res[content-length] - :response-time ms'));
+app.post('/api/payments/razorpay/webhook/:companyId', createApiRateLimiter({ writeLimit: 6000, writeWindowMs: 60000 }), express.raw({ type: 'application/json', limit: '256kb' }), razorpayWebhook);
 app.use(express.json());
 app.use(cookieParser());
 // Uploaded report files used to be served here as a plain, unauthenticated express.static mount —
@@ -64,6 +67,8 @@ app.use(contactPrivacy);
 
 app.use('/api/auth', authRouter);
 app.use('/api/billing', billingRouter);
+app.use('/api/billing/checkout', checkoutRouter);
+app.use('/api/referrals', referralRouter);
 app.use('/api/users', userRouter);
 app.use('/api/enquiries', enquiryRouter);
 app.use('/api/plans', planRouter);

@@ -48,7 +48,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   req.user = await withBillingFlag(await hydrateUserPermissions(user));
   if (req.user.billingRestricted) {
     const allowed = (req.method === 'GET' && ['/api/billing/me', '/api/auth/me'].includes(req.originalUrl.split('?')[0]))
-      || (req.method === 'POST' && req.originalUrl.split('?')[0] === '/api/auth/change-password');
+      || (req.method === 'POST' && req.originalUrl.split('?')[0] .match(/^\/api\/(auth\/change-password|billing\/checkout\/(order|verify|options|request|status))$/));
     if (!allowed) throw ApiError.forbidden('Payment required to restore access', { code: 'PAYMENT_REQUIRED' });
   }
   req.authSession = { id: payload.sid, kind: 'wellness', accountId: user.id, companyId: user.companyId };

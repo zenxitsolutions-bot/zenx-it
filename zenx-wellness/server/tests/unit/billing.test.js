@@ -38,3 +38,11 @@ test('dietitians have no billing permissions without an admin grant', () => {
   const defaults = getEffectivePermissions({ role: 'dietitian' });
   for (const key of ['payments.view', 'payments.manage', 'payments.automation', 'payments.access']) assert.equal(defaults[key], false);
 });
+
+test('discount breakdown must be valid and match the final fee; legacy bills still work', () => {
+  assert.equal(billingConfigSchema.safeParse({ totalMinor: 8000, pricing: { baseMinor: 10000, discountMinor: 2000 } }).success, true);
+  assert.equal(billingConfigSchema.safeParse({ totalMinor: 0, pricing: { baseMinor: 10000, discountMinor: 10000 } }).success, true);
+  for (const patch of [{ totalMinor: 9000, pricing: { baseMinor: 10000, discountMinor: 2000 } }, { totalMinor: 0, pricing: { baseMinor: 100, discountMinor: 101 } }, { totalMinor: 100, pricing: { baseMinor: 100, discountMinor: -1 } }]) assert.equal(billingConfigSchema.safeParse(patch).success, false);
+  assert.equal(billingConfigSchema.safeParse({ totalMinor: 10000 }).success, true);
+  assert.equal(billingSetupSchema.safeParse({ config: { totalMinor: 8000, pricing: { baseMinor: 10000, discountMinor: 2000 } }, initialPayment: { amountMinor: 8001, method: 'UPI', paidOn: '2026-12-16' } }).success, false);
+});

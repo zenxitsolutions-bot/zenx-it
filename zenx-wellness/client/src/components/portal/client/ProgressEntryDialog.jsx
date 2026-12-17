@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/form';
+import { Check, Loader2, Sprout } from 'lucide-react';
+import { ProgressCheckInFields } from './ProgressCheckInFields';
 import { useCreateProgress } from '@/hooks/useProgress';
 
 const measurementField = z.union([z.coerce.number().positive('Enter a valid measurement'), z.literal('')]).optional();
@@ -60,128 +61,28 @@ export function ProgressEntryDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Update today's progress</DialogTitle>
-          <DialogDescription>Every update tells a story of care and consistency.</DialogDescription>
+      <DialogContent className="progress-check-in-dialog sm:max-w-xl">
+        <DialogHeader className="check-in-header">
+          <span className="check-in-header-icon"><Sprout size={22} aria-hidden="true" /></span>
+          <span className="check-in-kicker">A MOMENT FOR YOU</span>
+          <DialogTitle>Your daily check-in</DialogTitle>
+          <DialogDescription>Small updates help you and your dietitian see the bigger picture.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
-            <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Date</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="weight"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Weight (kg)</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.1" placeholder="e.g. 67.5" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="waist"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Waist (cm, optional)</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.1" placeholder="e.g. 80" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="hip"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Hip (cm, optional)</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.1" placeholder="e.g. 98" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="thigh"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Thigh (cm, optional)</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.1" placeholder="e.g. 56" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="upperArm"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Upper arm (cm, optional)</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.1" placeholder="e.g. 30" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="energy"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Energy score (0–10, optional)</FormLabel>
-                  <FormControl>
-                    <Input type="number" min="0" max="10" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="adherence"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Adherence % (optional)</FormLabel>
-                  <FormControl>
-                    <Input type="number" min="0" max="100" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="check-in-form">
+            <div className="check-in-body"><ProgressCheckInFields /></div>
+            <div className="check-in-footer">
+              <span>Date and weight are required. Other fields are optional.</span>
             <Button
               type="submit"
               disabled={createProgress.isPending}
-              className="mt-1 w-full rounded-pill"
+              className="check-in-save"
             >
+              {createProgress.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
               {createProgress.isPending ? 'Saving…' : 'Save progress'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

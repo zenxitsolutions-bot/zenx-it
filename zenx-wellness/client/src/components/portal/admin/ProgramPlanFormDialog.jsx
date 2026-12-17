@@ -1,3 +1,4 @@
+import { ClipboardList, Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,12 +52,14 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit plan' : 'Create a plan'}</DialogTitle>
-          <DialogDescription>Available to every dietitian for their clients.</DialogDescription>
+      <DialogContent className="membership-plan-dialog sm:max-w-2xl">
+        <DialogHeader className="membership-plan-dialog-header">
+          <span className="membership-dialog-icon"><ClipboardList size={24} aria-hidden="true" /></span>
+          <DialogTitle>{isEdit ? 'Edit membership plan' : 'Create a membership plan'}</DialogTitle>
+          <DialogDescription>Define a membership your team can enrol clients in.</DialogDescription>
         </DialogHeader>
 
+        <div className="membership-plan-form-layout"><aside><span className="section-kicker">MEMBERSHIP DETAILS</span><h3>A clear starting point.</h3><p>Choose a simple name and describe what the membership offers.</p><p>Meals and activities are assigned separately in the weekly plan builder.</p></aside>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
             <FormField
@@ -110,10 +113,12 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
             )}
 
             <Button type="submit" disabled={isSaving} className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90">
+              <Check size={16} aria-hidden="true" />
               {isSaving ? 'Saving…' : isEdit ? 'Save changes' : 'Create plan'}
             </Button>
           </form>
         </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

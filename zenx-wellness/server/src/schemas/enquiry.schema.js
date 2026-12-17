@@ -9,6 +9,7 @@ export const createEnquirySchema = z.object({
   // falls back to LEGACY_COMPANY_ID, so existing links keep working. The controller is what
   // resolves it to a company id and rejects a slug that matches nothing.
   companySlug: z.string().min(1).optional(),
+  referralCode: z.string().trim().toUpperCase().max(32).regex(/^[A-Z0-9]*$/, 'Invalid referral code').optional(),
   goal: z.string().min(1),
   name: z.string().min(1),
   email: z.string().email(),

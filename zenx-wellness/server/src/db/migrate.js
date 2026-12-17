@@ -13,6 +13,13 @@ const schemaPath = join(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
 // Each is applied individually and a "duplicate column"/"already exists" error is swallowed (see
 // the catch below), so re-running this script stays a no-op once a change is already there.
 const ALTERS = [
+  'ALTER TABLE client_billing ADD COLUMN pricing_details JSON NULL',
+  "ALTER TABLE online_payment_orders ADD COLUMN instrument_kind VARCHAR(12) NOT NULL DEFAULT 'order'",
+  'ALTER TABLE online_payment_orders ADD COLUMN instrument_json JSON NULL',
+  'ALTER TABLE referral_credit_uses ADD COLUMN payment_id VARCHAR(36) NULL',
+  'ALTER TABLE referral_credit_uses ADD COLUMN paid_on VARCHAR(10) NULL',
+  'ALTER TABLE referral_credit_uses ADD COLUMN reversed_at DATETIME NULL',
+  'ALTER TABLE referral_credit_uses ADD COLUMN reverse_reason TEXT NULL',
   'ALTER TABLE calls ADD COLUMN duration_minutes INT NOT NULL DEFAULT 30',
   // Google Meet (2026-08-29). meeting_url is the joinable link; google_event_id is the Calendar
   // event it came from, kept so a reschedule can PATCH that same event and a cancellation can

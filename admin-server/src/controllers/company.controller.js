@@ -1,3 +1,4 @@
+import { readPayments, publicPayments } from '../models/CompanyPayments.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -36,7 +37,7 @@ export const getCompany = asyncHandler(async (req, res) => {
   const grants = await listApplicationAccessForCompany(company.id);
   const customerLoginUrl = await resolveCompanyLoginUrl({ companySlug: company.company_slug,
     applicationSlugs: grants.map((grant) => grant.application) });
-  res.json({ ...company, customer_login_url: customerLoginUrl });
+  res.json({ ...company, paymentSettings: publicPayments(await readPayments(company.id)), customer_login_url: customerLoginUrl });
 });
 
 export const getCompanyApplicationAccess = asyncHandler(async (req, res) => {

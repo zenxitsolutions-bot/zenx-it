@@ -1,3 +1,4 @@
+import { ProgressSummary } from '@/components/portal/client/ProgressSummary';
 import { LineChart } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/portal/shared/StatCard';
@@ -33,7 +34,8 @@ export function ClientProgressTab({ clientId }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="profile-progress-grid grid gap-5">
+      <ProgressSummary stats={stats} />
       <section className="rounded-card bg-white p-6 shadow-soft">
         <div className="flex items-center justify-between">
           <h2 className="text-xl">Weight trend</h2>

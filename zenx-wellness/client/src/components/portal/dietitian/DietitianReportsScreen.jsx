@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CarePageHero } from '@/components/portal/shared/CarePageHero';
+import { ReportReviewToolbar } from './ReportReviewToolbar';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useReports } from '@/hooks/useReports';
 import { useClients } from '@/hooks/useClients';
-import { cn } from '@/lib/utils';
 import { DietitianReportCard } from './DietitianReportCard';
 import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/portal/shared/PaginationControls';
 
-const FILTERS = ['All', 'Pending', 'Reviewed'];
 
 export function DietitianReportsScreen() {
   const clientsQuery = useClients();
@@ -32,12 +31,8 @@ export function DietitianReportsScreen() {
   const pagination = usePagination(visible, { pageSize: 12, resetKey: `${clientId}:${filter}` });
 
   return (
-    <div className="portal-page portal-collection-page">
-      <div className="portal-page-heading mb-6">
-        <p className="text-muted-foreground">Keep every client feeling seen</p>
-        <h1 className="mt-1 text-3xl text-forest">Report reviews</h1>
-        <p className="mt-1 text-muted-foreground">Reports uploaded by your clients, newest first.</p>
-      </div>
+    <div className="portal-page portal-collection-page staff-records-page">
+      <CarePageHero eyebrow="RECORDS & REVIEWS" title="A clearer picture of their health." description="Review client documents, leave helpful feedback and keep track of what needs attention." icon={FileText} />
 
       {clientsQuery.isLoading ? (
         <Skeleton className="mb-6 h-16 w-full" />
@@ -45,42 +40,8 @@ export function DietitianReportsScreen() {
         <EmptyState title="No clients yet" description="Once you have a client assigned, their reports will show up here." />
       ) : (
         <>
-          <label className="mb-2 block text-xs font-bold text-muted-foreground">
-            Client
-            <Select value={clientId} onValueChange={setClientId}>
-              <SelectTrigger className="mt-1.5 w-full max-w-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((c) => (
-                  <SelectItem key={c._id} value={c._id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          {selectedClient && (
-            <p className="mb-4 text-sm text-muted-foreground">
-              Showing reports for <strong className="text-forest">{selectedClient.name}</strong>
-            </p>
-          )}
-
-          <div className="mb-4 flex gap-1.5">
-            {FILTERS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setFilter(label)}
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-semibold',
-                  filter === label ? 'bg-forest text-white' : 'bg-sage/40 text-forest hover:bg-sage/60'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ReportReviewToolbar clients={clients} clientId={clientId} onClientChange={setClientId} filter={filter} onFilterChange={setFilter} reports={data ?? []} loading={isLoading} error={isError} />
+          <div className="care-section-heading"><div><h2>{selectedClient?.name ?? 'Client'}: documents</h2><p>Open a document to view it, then add your feedback below.</p></div></div>
 
           {isLoading ? (
             <div className="grid gap-3">
@@ -98,9 +59,9 @@ export function DietitianReportsScreen() {
               }
             />
           ) : visible.length === 0 ? (
-            <EmptyState icon={FileText} title="Nothing here" description="Reports your clients upload will show up here." />
+            <EmptyState icon={FileText} title={filter === 'All' ? 'No documents yet' : `No ${filter.toLowerCase()} records`} description="Documents uploaded by this client will appear here. Try another status or select a different client." />
           ) : (
-            <div className="portal-collection">
+            <div className="record-review-list">
               {pagination.pageItems.map((report) => (
                 <DietitianReportCard key={report._id} report={report} />
               ))}

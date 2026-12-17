@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { toast } from 'sonner';
-import { Inbox, Plus, List, Columns3 } from 'lucide-react';
+import { EnquiryWorkspaceToolbar } from './EnquiryWorkspaceToolbar';
+import { Inbox, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
@@ -46,6 +47,7 @@ export function EnquiryPipelineScreen() {
   const [detailEnquiry, setDetailEnquiry] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [view, setView] = useState('board');
+  const [search, setSearch] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -57,6 +59,7 @@ export function EnquiryPipelineScreen() {
   }, [canManage, searchParams, setSearchParams]);
 
   const enquiries = data?.enquiries ?? [];
+  const displayed = enquiries.filter((entry) => `${entry.name ?? ''} ${entry.email ?? ''} ${entry.goal ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function requestStatusChange(enquiry, status) {
     if (!mayChangeEnquiryStatus(user, enquiry, status)) return;
@@ -86,7 +89,7 @@ export function EnquiryPipelineScreen() {
   const PendingDialog = pendingTransition ? DIALOG_FOR_STATUS[pendingTransition.status] : null;
 
   return (
-    <div className="portal-page @container">
+    <div className="portal-page enquiry-workspace @container">
       <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">{enquiries.length} conversations in the pipeline</p>
@@ -99,10 +102,7 @@ export function EnquiryPipelineScreen() {
         </Button>}
       </div>
 
-      <div className="mb-4 flex gap-2" role="group" aria-label="Pipeline view">
-        <Button variant={view === 'board' ? 'default' : 'outline'} aria-pressed={view === 'board'} onClick={() => setView('board')}><Columns3 className="size-4" aria-hidden="true" />Board</Button>
-        <Button variant={view === 'list' ? 'default' : 'outline'} aria-pressed={view === 'list'} onClick={() => setView('list')}><List className="size-4" aria-hidden="true" />List</Button>
-      </div>
+      <EnquiryWorkspaceToolbar view={view} onViewChange={setView} search={search} onSearchChange={setSearch} count={displayed.length} loading={isLoading} />
 
 
       {isLoading ? (
@@ -130,7 +130,7 @@ export function EnquiryPipelineScreen() {
           }
         />
       ) : (
-        view === 'list' ? <EnquiryList enquiries={enquiries} pendingId={updateEnquiry.isPending ? updateEnquiry.variables?.enquiryId : null} onStatusChange={requestStatusChange} onOpenDetail={setDetailEnquiry} /> :
+        displayed.length === 0 ? <EmptyState title="No matching enquiries" description="Try another name, email or goal." action={<Button variant="outline" onClick={() => setSearch('')}>Clear search</Button>} /> : view === 'list' ? <EnquiryList enquiries={displayed} pendingId={updateEnquiry.isPending ? updateEnquiry.variables?.enquiryId : null} onStatusChange={requestStatusChange} onOpenDetail={setDetailEnquiry} /> :
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           {/* Respond to the space left beside the sidebar, not just the viewport. */}
           <div aria-label="Enquiry stages" className="grid min-w-0 grid-cols-1 gap-3 @[30rem]:grid-cols-2 @[42rem]:grid-cols-3 @[52rem]:grid-cols-5">
@@ -139,7 +139,7 @@ export function EnquiryPipelineScreen() {
                 key={status}
                 status={status}
                 label={label}
-                enquiries={enquiries.filter((e) => e.status === status)}
+                enquiries={displayed.filter((e) => e.status === status)}
                 pendingId={updateEnquiry.isPending ? updateEnquiry.variables?.enquiryId : null}
                 onStatusChange={requestStatusChange}
                 onOpenDetail={setDetailEnquiry}

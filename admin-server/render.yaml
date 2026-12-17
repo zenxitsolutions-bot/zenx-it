@@ -12,6 +12,11 @@ services:
         value: production
       - key: MYSQL_URL
         sync: false
+      - key: WELLNESS_MYSQL_URL
+        sync: false
+      # Must match the wellness API vault key exactly; do not generate independently.
+      - key: COMPANY_PAYMENTS_ENCRYPTION_KEY
+        sync: false
       - key: ADMIN_JWT_ACCESS_SECRET
         generateValue: true
       - key: ADMIN_JWT_REFRESH_SECRET

@@ -39,8 +39,8 @@ export function AdminSupportMessagesScreen() {
       ) : !data?.length ? (
         <EmptyState icon={Users} title="No dietitians yet" description="Once a dietitian joins, you can message them here." />
       ) : (
-        <div className="grid gap-5 min-[900px]:grid-cols-[280px_1fr]">
-          <aside className="max-h-[32rem] overflow-y-auto rounded-card bg-white shadow-soft">
+        <div className="admin-message-workspace grid gap-5 min-[900px]:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className="admin-conversation-list max-h-[32rem] overflow-y-auto rounded-card border border-line bg-white shadow-soft">
             {data.map((conversation) => (
               <ConversationListItem
                 key={conversation.dietitian._id}
@@ -51,7 +51,7 @@ export function AdminSupportMessagesScreen() {
             ))}
           </aside>
 
-          <section className="rounded-card bg-white shadow-soft">
+          <section className="min-w-0 overflow-hidden rounded-card border border-line bg-white shadow-soft">
             {selected ? (
               <SupportMessageThread
                 dietitianId={selected.dietitian._id}

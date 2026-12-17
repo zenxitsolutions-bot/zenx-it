@@ -10,6 +10,18 @@ import { hashPassword } from '../utils/password.js';
 // in this codebase — see admin-server/src/db/pool.js's own comment.
 const pool = env.wellnessMysqlUrl ? mysql.createPool({ uri: env.wellnessMysqlUrl, timezone: 'Z' }) : null;
 
+export async function syncWellnessPayments(row, database = pool) {
+  if (!database) return false;
+  return withWellnessTransaction(database, async (conn) => {
+    const [companies] = await conn.query('SELECT id FROM companies WHERE id=? FOR UPDATE', [row.company_id]);
+    if (!companies.length) return false;
+    await conn.execute(`INSERT INTO company_payment_settings (company_id,settings_json,credential_cipher,revision,synced_revision)
+      VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE settings_json=VALUES(settings_json),credential_cipher=VALUES(credential_cipher),revision=VALUES(revision),synced_revision=VALUES(synced_revision)`,
+    [row.company_id, typeof row.settings_json === 'string' ? row.settings_json : JSON.stringify(row.settings_json), row.credential_cipher, row.revision, row.revision]);
+    return true;
+  });
+}
+
 // Keep identity linking, credentials, ownership and its audit record in one transaction. A
 // supplied connection is already owned by its caller; this also supports isolated model tests.
 async function withWellnessTransaction(database, callback) {

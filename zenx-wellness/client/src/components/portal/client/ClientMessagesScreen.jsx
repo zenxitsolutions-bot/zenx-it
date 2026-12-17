@@ -1,4 +1,5 @@
-import { UserRound } from 'lucide-react';
+import { CarePageHero } from '@/components/portal/shared/CarePageHero';
+import { MessageCircle, UserRound } from 'lucide-react';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { MessageThread } from '@/components/portal/shared/MessageThread';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,12 +11,8 @@ export function ClientMessagesScreen() {
   const dietitian = (dietitians ?? []).find((item) => item._id === user.assignedDietitian);
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-7">
-        <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Stay in touch</p>
-        <h1 className="mt-1.5 text-3xl font-semibold text-forest">Messages</h1>
-        <p className="mt-1.5 text-muted-foreground">Chat directly with your dietitian.</p>
-      </div>
+    <div className="portal-page client-messages-page">
+      <CarePageHero eyebrow="YOUR CARE CONVERSATION" title="A little support goes a long way." description="Messages: ask a question, share an update or talk through your plan." icon={MessageCircle} />
 
       {!user.assignedDietitian ? (
         <EmptyState
@@ -24,9 +21,9 @@ export function ClientMessagesScreen() {
           description="Contact support to get assigned a dietitian so you can start messaging."
         />
       ) : (
-        <div className="rounded-card border border-line bg-white shadow-soft">
+        <div className="client-conversation-layout"><div className="client-conversation rounded-card border border-line bg-white shadow-soft">
           <MessageThread title={dietitian?.name ?? 'Your dietitian'} peerId={user.assignedDietitian} />
-        </div>
+        </div><aside className="conversation-guide"><MessageCircle size={24} aria-hidden="true" /><h2>Stay connected.</h2><p>Questions about meals, activities or a recent check-in? Share them here with your dietitian.</p><div><strong>A helpful message includes</strong><ul><li>What you'd like help with</li><li>Any changes you've noticed</li><li>Questions about your next steps</li></ul></div><p className="text-xs">Messages are for routine care. For urgent medical help, contact local emergency services.</p></aside></div>
       )}
     </div>
   );

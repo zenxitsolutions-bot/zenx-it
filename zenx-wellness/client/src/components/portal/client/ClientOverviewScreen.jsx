@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import { ProgressEntryDialog } from './ProgressEntryDialog';
+import { DashboardShortcuts } from '@/components/portal/shared/DashboardShortcuts';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Quote } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ClientDashboardHero } from './ClientDashboardHero';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,6 +22,7 @@ import { ClientDetailsCard } from './ClientDetailsCard';
 
 export function ClientOverviewScreen() {
   const { user } = useAuth();
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const planQuery = useCurrentPlan();
   const callsQuery = useCalls();
   const progressQuery = useProgress();
@@ -28,26 +32,12 @@ export function ClientOverviewScreen() {
   const highlightMeal = highlight?.meal ?? null;
   const nextCall = getNextCall(callsQuery.data);
   const stats = computeProgressStats(progressQuery.data);
-  const firstName = user.name.split(' ')[0];
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">
-            Good to see you, {firstName}
-          </p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-forest">Your wellness dashboard</h1>
-          <p className="mt-1.5 text-muted-foreground">Here's a gentle look at your day.</p>
-        </div>
-        <Button asChild size="lg" className="rounded-pill">
-          <Link to={`/${user.companySlug}/app/progress`}>
-            Update progress
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </Button>
-      </div>
+    <div className="portal-page portal-overview client-dashboard">
+      <ClientDashboardHero user={user} onAddCheckIn={() => setCheckInOpen(true)} />
 
+      <div className="dashboard-section-label"><h2>Your day at a glance</h2><span>Small steps, lasting habits</span></div>
       <ClientStatsRow
         plan={planQuery.plan}
         stats={stats}
@@ -55,7 +45,9 @@ export function ClientOverviewScreen() {
         isLoading={planQuery.isLoading || callsQuery.isLoading || progressQuery.isLoading}
       />
 
-      <div className="grid gap-5 min-[900px]:grid-cols-2">
+      <DashboardShortcuts />
+      <div className="dashboard-section-label"><h2>Today, made simple</h2><span>Your meals and next conversation</span></div>
+      <div className="client-dashboard-panels grid gap-5 min-[900px]:grid-cols-2">
         {/* Today's plan and the next check-in lead the page, so they carry the stronger
             elevation; the supporting cards below stay on the flat `shadow-soft`. */}
         <section className="rounded-card border border-line bg-white p-6 shadow-lift">
@@ -114,11 +106,9 @@ export function ClientOverviewScreen() {
 
         <ProgressSnapshotCard stats={stats} isLoading={progressQuery.isLoading} />
 
-        <ClientDetailsCard />
+        <div className="dashboard-support-grid"><DietitianCard /><QuickUploadCard /><ClientDetailsCard /></div>
 
-        <DietitianCard />
-
-        <section className="rounded-card border border-sage bg-sage/50 p-6">
+        <section className="dashboard-encouragement rounded-card border border-sage bg-sage/50 p-6">
           <Quote className="mb-3 size-6 text-brand-strong" aria-hidden="true" />
           <p className="text-forest">
             Consistency isn't about being perfect. You showed up for yourself {stats?.checkInsLast30Days ?? 0} time
@@ -126,8 +116,8 @@ export function ClientOverviewScreen() {
           </p>
         </section>
 
-        <QuickUploadCard />
       </div>
+      <ProgressEntryDialog open={checkInOpen} onOpenChange={setCheckInOpen} />
     </div>
   );
 }

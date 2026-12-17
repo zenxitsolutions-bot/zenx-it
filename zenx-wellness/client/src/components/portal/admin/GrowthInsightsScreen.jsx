@@ -1,3 +1,7 @@
+import { BarChart3, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CarePageHero } from '@/components/portal/shared/CarePageHero';
+import { GrowthInsightSummary } from './GrowthInsightSummary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useAdminOverview } from '@/hooks/useInsights';
@@ -6,17 +10,13 @@ import { DietitianWorkloadChart } from './DietitianWorkloadChart';
 import { StatusBreakdownChart } from './StatusBreakdownChart';
 
 export function GrowthInsightsScreen() {
-  const { data, isLoading, isError, refetch } = useAdminOverview();
+  const { data, isLoading, isError, isFetching, refetch } = useAdminOverview();
 
   const totalThisPeriod = data?.growthSeries.reduce((sum, w) => sum + w.enquiries, 0) ?? 0;
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-6">
-        <p className="text-muted-foreground">The bigger picture</p>
-        <h1 className="mt-1 text-3xl text-forest">Growth insights</h1>
-        <p className="mt-1 text-muted-foreground">How the pipeline and your team are trending.</p>
-      </div>
+    <div className="portal-page admin-growth-page">
+      <CarePageHero eyebrow="GROWTH INSIGHTS" title="See the bigger picture." description="Understand enquiry trends, pipeline stages and how client care is shared across your team." icon={BarChart3} action={<Button variant="outline" disabled={isFetching} onClick={() => refetch()}><RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} aria-hidden="true" />Refresh insights</Button>} />
 
       {isLoading ? (
         <Skeleton className="h-96 w-full" />
@@ -31,9 +31,10 @@ export function GrowthInsightsScreen() {
           }
         />
       ) : (
-        <div className="grid gap-5">
+        <div className="growth-insight-grid">
+          <GrowthInsightSummary data={data} totalThisPeriod={totalThisPeriod} />
           <section className="rounded-card bg-white p-6 shadow-soft">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl">Enquiry volume</h2>
                 <span className="text-xs text-muted-foreground">Last 8 weeks, by week received</span>

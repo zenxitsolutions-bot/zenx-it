@@ -7,6 +7,8 @@ const define = (key, label, group, roles = staff, dietitian = true, requires = [
 });
 
 export const PERMISSION_DEFINITIONS = [
+  define('referrals.view', 'View referrals and reward credits', 'Referrals', staff, false, ['clients.view']),
+  define('referrals.manage', 'Manage referral programme and reward adjustments', 'Referrals', staff, false, ['referrals.view', 'payments.manage']),
   define('payments.view', 'View client payments', 'Payments', staff, false, ['clients.view']),
   define('payments.manage', 'Set fees and record payments', 'Payments', staff, false, ['payments.view']),
   define('payments.automation', 'Manage automatic payment deactivation', 'Payments', staff, false, ['payments.view']),

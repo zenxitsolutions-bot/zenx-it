@@ -19,7 +19,7 @@ export function TodayMealCard({ meal, whenLabel, onMarkEaten, isPending }) {
   );
 
   return (
-    <div className="mt-4 rounded-card border border-sage bg-cream p-4">
+    <div className="phone-today-meal mt-4 rounded-card border border-sage bg-cream p-4">
       <div className="flex items-center gap-4">
         {recipe ? (
           <RecipeMedia recipe={recipe} className="size-14 shrink-0 rounded-2xl shadow-soft" />

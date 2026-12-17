@@ -1,3 +1,5 @@
+import { calculateFeePricing } from '@/lib/billingPricing';
+import { DietitianMatchPreview } from './DietitianMatchPreview';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -65,7 +67,8 @@ const schema = z
         if (!result.success) for (const issue of result.error.issues) ctx.addIssue({ ...issue, path: [key, ...issue.path] });
       }
       if (data.autoDeactivate && !data.billingConfig.dueDate) ctx.addIssue({ code: 'custom', path: ['billingConfig','dueDate'], message: 'Automatic deactivation requires a due date' });
-      if (data.initialPaid && Number(data.initialReceipt.amount) > Number(data.billingConfig.total)) ctx.addIssue({ code: 'custom', path: ['initialReceipt'], message: 'Payment exceeds total fee' });
+      const pricing = calculateFeePricing(data.billingConfig.total, data.billingConfig.discount ?? '0');
+      if (data.initialPaid && pricing && Math.round(Number(data.initialReceipt.amount) * 100) > pricing.totalMinor) ctx.addIssue({ code: 'custom', path: ['initialReceipt'], message: 'Payment exceeds total fee' });
     }
     // Format is checked regardless of role — a client/admin's phone, if they bother typing one,
     // should be rejected here too rather than only on the server's own round-trip. The
@@ -330,7 +333,6 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
 
             {role === 'client' && (
               <>
-                <BillingSetupFields form={form} />
                 {mayAssign && <FormField
                   control={form.control}
                   name="assignedDietitian"
@@ -353,6 +355,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                         </SelectContent>
                       </Select>
                       <FormMessage />
+                      <DietitianMatchPreview dietitians={dietitians ?? []} value={field.value} />
                     </FormItem>
                   )}
                 />}
@@ -444,6 +447,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                     </FormItem>
                   )}
                 />
+                <BillingSetupFields form={form} />
                 {maySchedule && <FormField
                   control={form.control}
                   name="setUpSchedule"

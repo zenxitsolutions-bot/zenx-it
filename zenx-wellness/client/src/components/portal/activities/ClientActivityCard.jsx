@@ -18,7 +18,7 @@ export function ClientActivityCard({ item, onDetails }) {
     });
   }
   const done = item.status === 'completed';
-  return <article className={`flex h-full min-w-0 flex-col overflow-hidden rounded-card border bg-card shadow-soft ${done ? 'border-brand/30' : 'border-line'}`}>
+  return <article className={`workspace-plan-card flex h-full min-w-0 flex-col overflow-hidden rounded-card border bg-card shadow-soft ${done ? 'border-brand/30' : 'border-line'}`}>
     <ActivityMedia activity={item.activity} className="h-40 w-full" />
     <div className={`flex items-center justify-between gap-2 px-5 py-3 ${done ? 'bg-sage/60' : 'bg-mist'}`}>
       <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{item.time}</span>

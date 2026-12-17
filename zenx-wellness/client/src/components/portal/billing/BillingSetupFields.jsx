@@ -7,7 +7,7 @@ export function BillingSetupFields({ form }) {
   const { user } = useAuth();
   if (!hasPermission(user, 'payments.manage')) return null;
   return <div className="space-y-3 rounded-xl border border-line p-4">
-    <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" {...form.register('setUpBilling')} />Set up payments now (optional)</label>
+    <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" {...form.register('setUpBilling')} />Add plan amount and discount (optional)</label>
     {form.watch('setUpBilling') && <>
       <BillingFields form={form} prefix="billingConfig." />
       <label className="flex gap-2 text-sm"><input type="checkbox" {...form.register('initialPaid')} />Record a payment already received</label>

@@ -34,7 +34,7 @@ export function EnquiryFlow({ companySlug, onDismiss, dismissLabel = 'Maybe late
 
   const form = useForm({
     resolver: zodResolver(enquirySchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: { ...DEFAULT_VALUES, referralCode: new URLSearchParams(window.location.search).get('ref') || '' },
   });
 
   const goal = form.watch('goal');
@@ -65,7 +65,7 @@ export function EnquiryFlow({ companySlug, onDismiss, dismissLabel = 'Maybe late
           toast.error(
             error?.response?.status === 404
               ? "We couldn't find that clinic — please check the link you followed."
-              : "We couldn't send that — please try again."
+              : error?.response?.data?.error || "We couldn't send that — please try again."
           ),
       }
     );

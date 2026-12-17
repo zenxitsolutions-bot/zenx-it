@@ -16,6 +16,7 @@ const WELLNESS_PHOTOS = [
 // which stays ZenX Dietitian-branded). Only the two wordmarks change — the panel's copy is the product's
 // own product voice, not something a customer's branding should be pasted over.
 export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
+
   const brand = company?.name ?? 'ZenX Dietitian';
   const [photo] = useState(() => {
     let previous;
@@ -33,7 +34,7 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
     try { sessionStorage.setItem('zenx-last-wellness-photo', photo); } catch { /* Storage is optional. */ }
   }, [motivation, photo]);
   return (
-    <div className="grid min-h-screen min-[1050px]:grid-cols-2">
+    <div className="auth-experience grid min-h-screen min-[1050px]:grid-cols-2">
       <div className="relative flex flex-col justify-center overflow-hidden bg-mist px-6 py-12 sm:px-12">
         <div
           className="pointer-events-none absolute -top-40 -right-40 h-96 w-96 rounded-full bg-coral/10 blur-[120px]"
@@ -61,9 +62,9 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
           </Link>
 
           <div className="rounded-card border border-line bg-white/80 p-8 shadow-panel backdrop-blur">
-            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{eyebrow}</p>
-            <h1 className="mt-2 mb-2 font-display text-2xl text-forest">{title}</h1>
-            {subtitle && <p className="mb-6 text-sm text-muted-foreground">{subtitle}</p>}
+            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{(eyebrow)}</p>
+            <h1 className="mt-2 mb-2 font-display text-2xl text-forest">{(title)}</h1>
+            {subtitle && <p className="mb-6 text-sm text-muted-foreground">{(subtitle)}</p>}
 
             {children}
           </div>
@@ -73,7 +74,7 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
       <div className="relative hidden min-[1050px]:flex flex-col justify-between overflow-hidden bg-forest-2 px-12 py-12 text-white">
         <picture className="pointer-events-none absolute inset-0" aria-hidden="true">
           <source media="(min-width: 1050px)" srcSet={photo} />
-          <img alt="" className="h-full w-full object-cover object-[center_30%]" decoding="async" />
+          <img src={photo} alt="" className="h-full w-full object-cover object-[center_30%]" decoding="async" />
         </picture>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-2/95 via-forest-2/65 to-forest-2/40" aria-hidden="true" />
         <div
@@ -104,10 +105,10 @@ export function AuthLayout({ eyebrow, title, subtitle, company, children }) {
 
         <div className="relative flex items-center gap-6 text-sm text-white/80">
           <span className="flex items-center gap-1.5">
-            <Leaf className="size-4 text-brand-2" aria-hidden="true" /> 12,000+ lives supported
+            <Leaf className="size-4 text-brand-2" aria-hidden="true" /> Care built around you
           </span>
           <span className="flex items-center gap-1.5">
-            <Sun className="size-4 text-yellow" aria-hidden="true" /> 4.9★ average rating
+            <Sun className="size-4 text-yellow" aria-hidden="true" /> Small steps. Lasting habits.
           </span>
         </div>
       </div>

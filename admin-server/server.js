@@ -1,3 +1,4 @@
+import { startPaymentSync } from './src/models/CompanyPayments.js';
 import { app } from './src/app.js';
 import { safeErrorMeta } from './src/utils/safeError.js';
 import { connectDb } from './src/config/db.js';
@@ -12,6 +13,7 @@ async function main() {
   assertEmailTransportConfigured();
   console.log(`[email] transport: ${resolveTransportKind()}`);
   startReminderScheduler();
+  startPaymentSync();
   const server = app.listen(env.port, () => console.log(`[server] listening on http://localhost:${env.port}`));
 
   // Node closes an idle keep-alive socket after 5s by default, but Chrome holds pooled sockets far

@@ -1,4 +1,5 @@
 import { safeErrorMeta } from '../utils/safeError.js';
+import { captureReferral, convertReferral } from '../models/Referral.js';
 import {
   createEnquiry as createEnquiryRecord,
   listEnquiries as queryEnquiries,
@@ -112,9 +113,13 @@ async function resolveEnquiryCompanyId(companySlug) {
 // Public, unauthenticated. `companySlug` is stripped from the payload rather than passed through —
 // the enquiries table stores a company_id, and the slug is only ever an addressing detail.
 export const createEnquiry = asyncHandler(async (req, res) => {
-  const { companySlug, ...payload } = req.body;
+  const { companySlug, referralCode, ...payload } = req.body;
   const companyId = await resolveEnquiryCompanyId(companySlug);
-  const enquiry = await createEnquiryRecord({ ...payload, companyId });
+  const enquiry = await withTransaction(async (conn) => {
+    const created = await createEnquiryRecord({ ...payload, companyId }, conn);
+    await captureReferral(created, referralCode, conn);
+    return created;
+  });
   await notifyEnquirySubmitted(enquiry);
   res.status(201).json(toClientShape(enquiry));
 });
@@ -221,6 +226,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
         const user = await createConvertedAccount(existing, { planId, planDuration, password, assignedDietitian, dietPreference, allergies }, conn);
         convertedUserId = user.id;
         newUser = user;
+        await convertReferral(existing.id, user, conn);
 
         await reassignEnquiryCallsToClient(existing.id, convertedUserId, conn);
 

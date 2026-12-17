@@ -32,11 +32,11 @@ export function ClientCallsTab({ clientId }) {
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="profile-call-groups grid gap-8">
       {CALL_HISTORY_SECTIONS.map(({ bucket, title }) =>
         groups[bucket].length === 0 ? null : (
           <section key={bucket}>
-            <h2 className="mb-3 text-lg text-forest">{title}</h2>
+            <h2 className="mb-3 text-lg text-forest">{title}<span className="profile-group-count">{groups[bucket].length}</span></h2>
             <div className="grid gap-3">
               {groups[bucket].map((call) => (
                 <ClientCallHistoryCard key={call._id} call={call} />

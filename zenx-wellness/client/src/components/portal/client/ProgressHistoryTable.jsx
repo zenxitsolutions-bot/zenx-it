@@ -10,7 +10,20 @@ export function ProgressHistoryTable({ entries }) {
   const pagination = usePagination(rows, { pageSize: 12 });
 
   return (
-    <div className="overflow-x-auto">
+    <div className="progress-history">
+      <div className="progress-history-mobile">
+        {pagination.pageItems.map((entry) => (
+          <article key={entry._id} className="progress-history-entry">
+            <h3>{formatDate(entry.date)}</h3>
+            <dl>
+              {PROGRESS_MEASUREMENTS.map((m) => (
+                <div key={m.key}><dt>{m.label}</dt><dd>{entry[m.key] != null ? `${entry[m.key]} ${m.unit}` : '?'}</dd></div>
+              ))}
+            </dl>
+          </article>
+        ))}
+      </div>
+      <div className="progress-history-desktop overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -35,6 +48,7 @@ export function ProgressHistoryTable({ entries }) {
           ))}
         </tbody>
       </table>
+      </div>
       <PaginationControls {...pagination} onPageChange={pagination.setPage} itemLabel="progress entries" />
     </div>
   );

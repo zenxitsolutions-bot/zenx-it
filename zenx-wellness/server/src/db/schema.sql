@@ -1,4 +1,64 @@
 -- Nourishly MySQL schema.
+-- Referral rewards are credit discounts, never cash receipts. Terms are snapshotted on enquiry.
+CREATE TABLE IF NOT EXISTS referral_settings (
+  company_id VARCHAR(36) PRIMARY KEY,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
+  referrer_minor BIGINT NOT NULL DEFAULT 0,
+  friend_minor BIGINT NOT NULL DEFAULT 0,
+  minimum_minor BIGINT NOT NULL DEFAULT 100,
+  updated_by VARCHAR(36) NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS referral_codes (
+  client_id VARCHAR(36) PRIMARY KEY,
+  company_id VARCHAR(36) NOT NULL,
+  code VARCHAR(32) NOT NULL UNIQUE,
+  INDEX idx_referral_code_company (company_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS client_referrals (
+  id VARCHAR(36) PRIMARY KEY,
+  company_id VARCHAR(36) NOT NULL,
+  referrer_id VARCHAR(36) NOT NULL,
+  enquiry_id VARCHAR(36) NOT NULL UNIQUE,
+  friend_id VARCHAR(36) NULL UNIQUE,
+  friend_email VARCHAR(255) NOT NULL,
+  currency VARCHAR(3) NOT NULL,
+  referrer_minor BIGINT NOT NULL,
+  friend_minor BIGINT NOT NULL,
+  minimum_minor BIGINT NOT NULL,
+  approved_at DATETIME NULL,
+  approved_by VARCHAR(36) NULL,
+  payment_id VARCHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_referral_friend_email (company_id,friend_email),
+  INDEX idx_referral_referrer (company_id,referrer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS referral_credits (
+  id VARCHAR(36) PRIMARY KEY,
+  company_id VARCHAR(36) NOT NULL,
+  referral_id VARCHAR(36) NOT NULL,
+  client_id VARCHAR(36) NOT NULL,
+  currency VARCHAR(3) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  used_minor BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_referral_reward (referral_id,client_id),
+  INDEX idx_referral_credit_client (company_id,client_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS referral_credit_uses (
+  id VARCHAR(36) PRIMARY KEY,
+  credit_id VARCHAR(36) NOT NULL,
+  client_id VARCHAR(36) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  actor_id VARCHAR(36) NOT NULL,
+  payment_id VARCHAR(36) NULL,
+  paid_on VARCHAR(10) NULL,
+  reversed_at DATETIME NULL,
+  reverse_reason TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_credit_use_client (client_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- Every user-facing entity uses a VARCHAR(36) id (app-generated UUID, see src/db/id.js) so
 -- foreign keys stay plain string comparisons — matching how req.user.id / String(x) comparisons
 -- already work throughout the controllers. The two purely-internal join tables (recipe_tags,
@@ -711,6 +771,7 @@ CREATE TABLE IF NOT EXISTS wellness_activity_assignments (
 ) ENGINE=InnoDB;
 -- Payment access is independent of suspension and program expiry. Amounts are minor units.
 CREATE TABLE IF NOT EXISTS client_billing (
+  pricing_details JSON NULL,
   client_id CHAR(36) PRIMARY KEY,
   company_id CHAR(36) NOT NULL,
   total_minor BIGINT NOT NULL DEFAULT 0,
@@ -750,3 +811,18 @@ CREATE TABLE IF NOT EXISTS billing_audit (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_billing_audit_client (client_id)
 );
+
+CREATE TABLE IF NOT EXISTS company_payment_settings (
+ company_id VARCHAR(36) PRIMARY KEY, settings_json JSON NOT NULL, credential_cipher TEXT NULL,
+ revision INT NOT NULL DEFAULT 1, synced_revision INT NOT NULL DEFAULT 0,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS online_payment_orders (
+ id VARCHAR(36) PRIMARY KEY, company_id VARCHAR(36) NOT NULL, client_id VARCHAR(36) NOT NULL,
+ instrument_kind VARCHAR(12) NOT NULL DEFAULT 'order', instrument_json JSON NULL,
+ provider_order_id VARCHAR(100) NOT NULL UNIQUE, provider_payment_id VARCHAR(100) NULL UNIQUE,
+ amount_minor BIGINT NOT NULL, currency CHAR(3) NOT NULL, credential_cipher TEXT NOT NULL,
+ status VARCHAR(20) NOT NULL DEFAULT 'created', receipt_id VARCHAR(36) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY idx_online_client (client_id,company_id,status)
+) ENGINE=InnoDB;

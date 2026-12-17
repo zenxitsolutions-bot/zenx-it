@@ -1,3 +1,5 @@
+import { CompanyPaymentsPanel } from './CompanyPaymentsPanel';
+import { useAuth } from '../../context/AuthContext';
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle } from "lucide-react";
 import { Modal } from "../ui/Modal";
@@ -18,6 +20,8 @@ interface EditCustomerModalProps {
 
 export function EditCustomerModal({ open, company, contact, onClose }: EditCustomerModalProps) {
   const { toast } = useToast();
+  const { profile } = useAuth();
+  const [section, setSection] = useState<"details" | "payments">("details");
   const [companyName, setCompanyName] = useState("");
   const [website, setWebsite] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
@@ -39,6 +43,7 @@ export function EditCustomerModal({ open, company, contact, onClose }: EditCusto
 
   useEffect(() => {
     if (!open || !company) return;
+    setSection("details");
     setCompanyName(company.company_name);
     setWebsite(company.website ?? "");
     setCompanyEmail(company.company_email ?? "");
@@ -101,7 +106,12 @@ export function EditCustomerModal({ open, company, contact, onClose }: EditCusto
 
   return (
     <Modal open onClose={() => onClose(false)} title="Edit customer" subtitle={company.company_name} width="lg">
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <div className="mb-5 flex flex-wrap gap-2" aria-label="Customer edit sections">
+        <Button type="button" variant={section === 'details' ? 'primary' : 'secondary'} aria-pressed={section === 'details'} onClick={() => setSection('details')}>Customer details</Button>
+        <Button type="button" variant={section === 'payments' ? 'primary' : 'secondary'} aria-pressed={section === 'payments'} onClick={() => setSection('payments')}>Payment setup</Button>
+      </div>
+      <div hidden={section !== 'payments'}><CompanyPaymentsPanel key={company.id} companyId={company.id} canManage={profile?.role === 'Super Admin' || profile?.role === 'Admin'} /></div>
+      <form hidden={section !== 'details'} className={section === 'details' ? "flex flex-col gap-5" : "hidden"} onSubmit={handleSubmit}>
         <FieldWrap label="Company name" htmlFor="ec-company" required>
           <Input id="ec-company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
         </FieldWrap>

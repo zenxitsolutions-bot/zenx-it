@@ -26,6 +26,7 @@ const PortalLayout = lazyNamed(() => import('@/layouts/PortalLayout'), 'PortalLa
 const OverviewPage = lazyNamed(() => import('@/pages/app/OverviewPage'), 'OverviewPage');
 const MealsPage = lazyNamed(() => import('@/pages/app/MealsPage'), 'MealsPage');
 const PaymentsPage = lazyNamed(() => import('@/pages/app/PaymentsPage'), 'PaymentsPage');
+const ReferralsPage = lazyNamed(() => import('@/pages/app/ReferralsPage'), 'ReferralsPage');
 const ProgressPage = lazyNamed(() => import('@/pages/app/ProgressPage'), 'ProgressPage');
 const CallsPage = lazyNamed(() => import('@/pages/app/CallsPage'), 'CallsPage');
 const MessagesPage = lazyNamed(() => import('@/pages/app/MessagesPage'), 'MessagesPage');
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
                       guarded('overview', <OverviewPage />),
                       guarded('meals', <MealsPage />),
                       guarded('payments', <PaymentsPage />),
+                      guarded('referrals', <ReferralsPage />),
                       guarded('progress', <ProgressPage />),
                       guarded('calls', <CallsPage />),
                       guarded('messages', <MessagesPage />),

@@ -7,6 +7,7 @@ import { NotificationMenu } from './NotificationMenu';
 import { FooterAccountMenu } from './FooterAccountMenu';
 
 export function SidebarAccountFooter() {
+
   const { user } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
@@ -18,14 +19,14 @@ export function SidebarAccountFooter() {
       <NotificationMenu sidebar />
       <button type="button" onClick={() => setSettingsOpen(true)} className="mb-1 flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-[13px] text-forest transition-colors hover:bg-sidebar-hover">
         <Sun className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-        Settings
+        {('Settings')}
       </button>
       <FooterAccountMenu onSettings={() => setSettingsOpen(true)}>
       <button type="button" aria-label={`Account settings for ${user.name}`} className="flex min-h-14 w-full items-center gap-2.5 border-t border-sidebar-line px-1 py-2 text-left">
         <AccountAvatar className="size-7" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-forest">{user.name}</span>
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">{user.role === 'admin' ? 'Administrator' : user.role === 'dietitian' ? 'Dietitian' : 'Wellness member'}</span>
+          <span className="mt-0.5 block text-[11px] text-muted-foreground">{(user.role === 'admin' ? 'Administrator' : user.role === 'dietitian' ? 'Dietitian' : 'Wellness member')}</span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-forest" strokeWidth={1.5} aria-hidden="true" />
       </button>

@@ -1,23 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { UserPlus, Users } from 'lucide-react';
+import { UserDirectoryCard } from './UserDirectoryCard';
+import { Search, X, UserPlus, Users } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
-import { UserAvatar } from '@/components/portal/shared/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useUsers } from '@/hooks/useUsers';
 import { useDietitians } from '@/hooks/useClients';
-import { formatCalendarDate } from '@/lib/calendarDate';
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_BADGE_VARIANT } from '@/lib/accountStatus';
 import { UserFormDialog } from './UserFormDialog';
 import { UserEditDialog } from './UserEditDialog';
 import { ResetUserPasswordDialog } from './ResetUserPasswordDialog';
 import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/portal/shared/PaginationControls';
-import { hasPermission, creatableRoles, canEditAccount, canResetAccount } from '@/lib/permissions';
+import { hasPermission, creatableRoles, canResetAccount } from '@/lib/permissions';
 import { ClientContactEditDialog } from '@/components/portal/dietitian/ClientContactEditDialog';
 
 const ROLE_TABS = [
@@ -27,7 +24,6 @@ const ROLE_TABS = [
   { value: 'admin', label: 'Admins' },
 ];
 
-const ROLE_TONE = { client: 'outline', dietitian: 'secondary', admin: 'default' };
 
 export function UsersScreen() {
   const [roleFilter, setRoleFilter] = useState('all');
@@ -68,26 +64,27 @@ export function UsersScreen() {
   }
 
   return (
-    <div className="portal-page">
+    <div className="portal-page user-directory-page">
       <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted-foreground">{data ? `${data.length} ${data.length === 1 ? 'account' : 'accounts'}` : ''}</p>
-          <h1 className="mt-1 text-3xl text-forest">Manage users</h1>
-          <p className="mt-1 text-muted-foreground">Add clients, dietitians, and admins, and assign clients to a dietitian.</p>
+          <h1 className="mt-1 text-3xl text-forest">{maySeeStaff ? 'Manage users' : 'Manage clients'}</h1>
+          <p className="mt-1 text-muted-foreground">{maySeeStaff ? 'Manage your clients and care team in one place.' : 'Keep client contact details organised and up to date.'}</p>
         </div>
         {canCreate && <Button onClick={() => setCreateOpen(true)} className="rounded-full bg-coral text-white hover:bg-coral/90">
           <UserPlus className="size-4" aria-hidden="true" />
-          Add user
+          {maySeeStaff ? 'Add user' : 'Add client'}
         </Button>}
       </div>
 
-      <div className="portal-toolbar">
-        <div className="flex gap-1 rounded-full bg-sage/40 p-1">
+      <div className="directory-toolbar">
+        <div className="directory-role-filters" role="group" aria-label="Account type">
           {ROLE_TABS.filter((tab) => maySeeStaff || tab.value === 'client').map((tab) => (
             <button
               key={tab.value}
               type="button"
               onClick={() => setRoleFilter(tab.value)}
+              aria-pressed={!maySeeStaff || roleFilter === tab.value}
               className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
                 roleFilter === tab.value ? 'bg-white text-forest shadow-soft' : 'text-forest/70 hover:text-forest'
               }`}
@@ -96,7 +93,7 @@ export function UsersScreen() {
             </button>
           ))}
         </div>
-        <Input aria-label="Search users" placeholder="Search by name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="directory-search"><Search size={18} aria-hidden="true" /><Input aria-label="Search users" placeholder="Search by name..." value={search} onChange={(e) => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X size={16} aria-hidden="true" /></button>}</div>
       </div>
 
       {isLoading ? (
@@ -122,63 +119,9 @@ export function UsersScreen() {
           description={data?.length ? 'Try a different search.' : 'Add your first user to get started.'}
         />
       ) : (
-        <div className="grid gap-2">
-          {pagination.pageItems.map((u) => (
-            <div key={u._id} className="flex items-center gap-3 rounded-card bg-white p-4 shadow-soft">
-              <UserAvatar userId={u.role === 'client' || u.role === 'dietitian' ? (u._id ?? null) : null} name={u.name} className="size-9 text-forest" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <strong className="text-forest">{u.name}</strong>
-                  <Badge variant={ROLE_TONE[u.role]} className="capitalize">
-                    {u.role}
-                  </Badge>
-                  {u.accountStatus && u.accountStatus !== 'active' && (
-                    <Badge variant={ACCOUNT_STATUS_BADGE_VARIANT[u.accountStatus]} className="capitalize">
-                      {ACCOUNT_STATUS_LABEL[u.accountStatus]}
-                    </Badge>
-                  )}
-                  {u.mustChangePassword && <Badge variant="outline">Must change password</Badge>}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {u.email}
-                  {u.role === 'client' && (
-                    <> · {u.assignedDietitian ? `Works with ${dietitianName(u.assignedDietitian) ?? '…'}` : 'No dietitian yet'}</>
-                  )}
-                  {u.role === 'dietitian' && u.joinedOn && (
-                    <> · Joined {formatCalendarDate(u.joinedOn, { day: 'numeric', month: 'short', year: 'numeric' })}</>
-                  )}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {canResetAccount(viewer, u) && (
-                  <button
-                    type="button"
-                    onClick={() => setResetting(u)}
-                    className="text-sm font-semibold text-forest hover:underline"
-                  >
-                    Reset password
-                  </button>
-                )}
-                {u.role === 'dietitian' && maySeeStaff && (
-                  <button
-                    type="button"
-                    onClick={() => openProfile(u)}
-                    className="text-sm font-semibold text-forest hover:underline"
-                  >
-                    View
-                  </button>
-                )}
-                {canEditAccount(viewer, u) && <button
-                  type="button"
-                  onClick={() => openProfile(u, { edit: true })}
-                  className="text-sm font-semibold text-forest hover:underline"
-                >
-                  Edit
-                </button>}
-              </div>
-            </div>
-          ))}
-        </div>
+        <section aria-label="Account directory"><div className="directory-results-heading"><h2>{maySeeStaff ? 'Your directory' : 'Your clients'}</h2><span>{visible.length} {visible.length === 1 ? 'account' : 'accounts'}{search ? ' found' : ''}</span></div><div className="user-directory-grid">
+          {pagination.pageItems.map((u) => <UserDirectoryCard key={u._id} user={u} viewer={viewer} maySeeStaff={maySeeStaff} dietitianName={dietitianName(u.assignedDietitian)} onEdit={() => openProfile(u, { edit: true })} onView={() => openProfile(u)} onReset={() => setResetting(u)} />)}
+        </div></section>
       )}
 
       <PaginationControls {...pagination} onPageChange={pagination.setPage} itemLabel="users" />

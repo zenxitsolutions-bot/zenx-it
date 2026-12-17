@@ -29,6 +29,7 @@ export function StatCard({
   accent = 'brand',
   progress,
 }) {
+
   const hasDelta = typeof delta === 'number';
   const rising = hasDelta && delta > 0;
   const falling = hasDelta && delta < 0;
@@ -40,12 +41,12 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'card-hover flex flex-col rounded-card border p-4',
+        'workspace-stat flex flex-col rounded-card border p-4',
         tone === 'sage' ? 'border-sage bg-cream' : 'border-line bg-white shadow-soft'
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</span>
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{(label)}</span>
         {Icon && (
           <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', ACCENTS[accent] ?? ACCENTS.brand)}>
             <Icon className="size-4" aria-hidden="true" />

@@ -113,3 +113,20 @@ test('client creation saves billing and initial receipt atomically; unauthorized
   const upcoming = overview.clients.find((c)=>c.id===created.data._id);
   assert.equal(upcoming.pastDue,false); assert.equal(upcoming.dueDate,'2099-01-01'); assert.equal(upcoming.remainingMinor,7500);
 });
+
+test('client creation persists discount breakdown and uses the final fee for balances', async () => {
+  const pricing = { baseMinor: 120000, discountMinor: 20000 };
+  const setup = { ...config, totalMinor: 100000, pricing, dueDate: '2099-01-01' };
+  const created = await request('admin', '/users', 'POST', { name: 'Discount billing test', email: randomUUID() + '@billing.test', password: 'Temporary123!', role: 'client', billing: { config: setup, initialPayment: { ...receipt, amountMinor: 25000 } } });
+  assert.equal(created.status, 201);
+  const url = '/billing/clients/' + created.data._id;
+  const stored = await request('admin', url);
+  assert.deepEqual(stored.data.pricing, pricing);
+  assert.equal(stored.data.totalMinor, 100000);
+  assert.equal(stored.data.remainingMinor, 75000);
+  assert.equal((await request('admin', url, 'PUT', { ...setup, totalMinor: 110000 })).status, 400);
+  const updated = await request('admin', url, 'PUT', { ...setup, totalMinor: 90000, pricing: { baseMinor: 120000, discountMinor: 30000 } });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.data.remainingMinor, 65000);
+  assert.deepEqual((await request('otherClient', '/billing/me')).data.configured, false);
+});

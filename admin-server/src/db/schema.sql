@@ -249,3 +249,9 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   KEY idx_auth_sessions_account (account_kind, account_id),
   KEY idx_auth_sessions_expiry (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS company_payment_settings (
+ company_id VARCHAR(36) PRIMARY KEY, settings_json JSON NOT NULL, credential_cipher TEXT NULL,
+ revision INT NOT NULL DEFAULT 1, synced_revision INT NOT NULL DEFAULT 0,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;

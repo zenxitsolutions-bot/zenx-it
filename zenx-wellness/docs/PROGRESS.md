@@ -909,3 +909,48 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-12: Fixed activity assignment panel dismissal and verified one live assignment in the local phone-width planner. [Work log](worklog/2026-12-12.md).
 
 - 2026-12-12: Verified and fixed the under-Dinner Add activity path, including library visibility and panel dismissal. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Fixed signed-in logo links to return to the company dashboard instead of the public root. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Created a verified ten-page PDF feature/navigation guide for new admins, dietitians and clients. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Expanded onboarding PDF to fourteen pages with mobile illustrations and role-based walkthroughs. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-12: Fixed phone dashboard width/clipping and checked the client layout with the iPhone 16 emulation preset. [Work log](worklog/2026-12-12.md).
+
+- 2026-12-15: Removed generated onboarding PDFs and temporary generation files. [Work log](worklog/2026-12-15.md).
+- 2026-12-15: Added tenant-scoped client referral links, enquiry attribution, approval after qualifying payment, reward-credit ledger and permission-gated staff controls. [Work log](worklog/2026-12-15.md).
+
+- 2026-12-15: Added and displayed a separate local XYZ referral demo tenant with four lifecycle stages and dummy reward credits. [Work log](worklog/2026-12-15.md).
+- 2026-12-15: Simplified referrals to automatic account reward balances after qualifying payment; removed approval/apply steps from the normal UI and added balances to client payments. [Work log](worklog/2026-12-15.md).
+- 2026-12-15: Added Use rewards to staff Record payment, atomic rewards plus UPI settlements, separate histories and reversible corrections. [Work log](worklog/2026-12-15.md).
+- 2026-12-15: Refreshed the complete wellness UI across admin, dietitian and client roles, with a shared design system, searchable menu, compact headers and responsive forms/planner/calendar. [Work log](worklog/2026-12-15.md).
+- 2026-12-16: Added company-owned UPI/QR and hosted payment links, encrypted Razorpay setup, verified checkout/webhooks, safe test mode and payment reconciliation. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Added Payment setup actions for existing companies and diet-app method summaries, retaining manual payment records independently of online checkout. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Moved existing-company Payment setup inside Edit customer and removed standalone actions. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Added visible Pay now controls and an isolated local payment demo with safe method previews and a dummy manual receipt. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Redesigned client payment QR layout with full-due/custom partial amounts and validated amount-specific UPI/gateway payments. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Separated Netbanking and Manual bank transfer and verified permission-gated staff recording. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Removed manual bank/cash options from client checkout; manual records remain staff-only. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Show QR codes only for selected UPI payments in client demo and real checkout. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Start client checkout with Select payment method and show Pay only for the chosen method. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Switched client collection to gateway-only QR/payment links with verified automatic receipts and status refresh. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Added five-language UI selection with per-browser account preferences and translated shared navigation/common/payment labels. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Removed language selection and the UI translation layer at the user's request; interface returned to English. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Refined shared app styling, dashboards, mobile navigation and client/staff payment layouts; checked local desktop/narrow-browser previews. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Refreshed client My Progress summaries, chart workspace and mobile check-in history cards. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Gave My Progress a distinct forest-green header and stronger chart/measurement hierarchy following UI feedback. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Redesigned progress entry dialog with grouped fields, green header and persistent save area. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Matched client Records, Messages, Invite a Friend, plan, calendar and payment headers to the My Progress design; improved responsive workspaces. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Refined client dashboard with matching welcome hero, clearer daily priorities and grouped supporting cards. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Made client dashboard metrics more compact and changed the weight card to white. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Dashboard Add a check-in opens the progress entry dialog directly. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Reviewed dietitian portal, refreshed dashboard/messages and fixed saved-plan navigation with capability-aware dashboard links. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Unified portal page headers with dashboard theme and redesigned client/staff record document and review layouts. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Redesigned client-profile tab interiors with structured overview/progress/plans/calls/notes/settings views and responsive navigation. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Redesigned client/user management search and account cards with permission-preserving actions. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Refined admin dashboard, permission-filtered quick actions, searchable enquiry workspace, membership cards and supporting layouts. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Split staff client-billing workspace into persistent balance rail and focused payment/history/forms panel, stacking on mobile. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Refined membership creation, client-dietitian previews, growth insights and admin sidebar categories; added navigation invariants tests. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Added persisted client plan amount/discount/final-fee setup with server validation and discounted-balance integration tests. [Work log](worklog/2026-12-16.md).
+- 2026-12-16: Removed isolated local demo tenants, completed final checks and prepared the accumulated portal/payment/referral updates for GitHub. [Work log](worklog/2026-12-16.md).

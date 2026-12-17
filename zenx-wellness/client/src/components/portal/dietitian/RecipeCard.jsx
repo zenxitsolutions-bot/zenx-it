@@ -7,7 +7,7 @@ export function RecipeCard({ recipe, onClick, onToggleFavorite, favoritePending 
   const tags = (recipe.tags ?? []).slice(0, 3);
 
   return (
-    <article className="overflow-hidden rounded-card bg-white text-left shadow-soft transition-shadow hover:shadow-md">
+    <article className="workspace-recipe overflow-hidden rounded-card bg-white text-left shadow-soft transition-shadow hover:shadow-md">
       <button type="button" onClick={onClick} className="block w-full text-left">
         <RecipeMedia recipe={recipe} className="h-36 w-full" />
         <div className="p-4">

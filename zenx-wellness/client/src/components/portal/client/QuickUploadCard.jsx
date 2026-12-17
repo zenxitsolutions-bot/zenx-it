@@ -31,7 +31,7 @@ export function QuickUploadCard() {
         </span>
       </div>
       <div className="mt-4 rounded-card border border-dashed border-sage bg-cream/60 p-6 text-center transition-colors hover:border-coral/40">
-        <strong className="block text-sm text-forest">Drop a report here</strong>
+        <strong className="block text-sm text-forest">Share a report or photo</strong>
         <p className="mt-1 text-xs text-muted-foreground">PDF, photo, or lab result · up to 10 MB</p>
         <Button
           type="button"

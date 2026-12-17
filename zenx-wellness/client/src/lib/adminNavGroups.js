@@ -1,10 +1,10 @@
 export const ADMIN_NAV_GROUPS = [
   {id:'overview',label:'Overview',paths:['/app/overview','/app/insights']},
-  {id:'clients',label:'Clients',paths:['/app/clients','/app/enquiries']},
-  {id:'payments',label:'Payments',paths:['/app/payments']},
-  {id:'planning',label:'Planning',paths:['/app/plans','/app/plan','/app/recipes','/app/activities','/app/calls']},
-  {id:'communication',label:'Communication',paths:['/app/messages','/app/reports']},
-  {id:'administration',label:'Administration',paths:['/app/users','/app/permissions','/app/organisation','/app/email-log']},
+  {id:'clients',label:'Clients & enquiries',paths:['/app/clients','/app/enquiries']},
+  {id:'payments',label:'Payments & rewards',paths:['/app/payments','/app/referrals']},
+  {id:'planning',label:'Plans & care',paths:['/app/plans','/app/plan','/app/recipes','/app/activities','/app/reports']},
+  {id:'communication',label:'Communication',paths:['/app/calls','/app/messages','/app/email-log']},
+  {id:'administration',label:'Administration',paths:['/app/users','/app/permissions','/app/organisation']},
 ];
 
 // Input is already permission-filtered; grouping must never add a hidden link back.

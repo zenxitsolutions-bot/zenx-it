@@ -1,3 +1,4 @@
+import { saveCompanyPayments } from '../controllers/companyPayments.controller.js';
 import { Router } from 'express';
 import { authenticateStaff } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
@@ -37,6 +38,7 @@ companyRouter.get('/', getCompanies);
 companyRouter.get('/check-slug/:slug', checkCompanySlugAvailable);
 companyRouter.post('/provision', authorize('Super Admin', 'Admin'), validate(provisionCustomerSchema), provisionCustomerAccount);
 companyRouter.get('/:id', getCompany);
+companyRouter.put('/:id/payments', authorize('Super Admin', 'Admin'), saveCompanyPayments);
 companyRouter.patch('/:id', authorize('Super Admin', 'Admin'), validate(updateCompanySchema), patchCompany);
 companyRouter.get('/:id/application-access', getCompanyApplicationAccess);
 companyRouter.get('/:id/users', getCompanyUsers);

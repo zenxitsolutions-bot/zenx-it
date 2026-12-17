@@ -61,10 +61,10 @@ export function ClientMealsTab({ clientId }) {
   }
 
   return (
-    <section className="rounded-card bg-white p-6 shadow-soft">
+    <section className="profile-plan-library rounded-card bg-white p-6 shadow-soft">
       <h2 className="text-xl">Weekly meal plans</h2>
       <p className="mt-1 text-sm text-muted-foreground">Select a plan name to open its complete meal schedule.</p>
-      <ul className="mt-4 grid gap-3">
+      <ul className="profile-plan-list mt-4 grid gap-3">
         {plans.map((plan) => {
           const weekEnd = plan.weekEnd || plan.week;
           const params = new URLSearchParams({

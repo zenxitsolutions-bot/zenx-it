@@ -57,7 +57,7 @@ export function AdminKpiCard({
   const hasDelta = typeof current === 'number' && typeof previous === 'number';
 
   const body = (
-    <div className="flex h-full flex-col gap-3 rounded-card border border-line bg-white p-5 shadow-soft">
+    <div className="workspace-stat flex h-full flex-col gap-3 rounded-card border border-line bg-white p-5 shadow-soft">
       <div className="flex items-start justify-between gap-2">
         <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</span>
         <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-card', TONES[tone] ?? TONES.blue)}>
@@ -78,7 +78,7 @@ export function AdminKpiCard({
   );
 
   return to ? (
-    <Link to={to} className="block h-full rounded-card focus-visible:outline-none">
+    <Link to={to} className="admin-kpi-link block h-full rounded-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
       {body}
     </Link>
   ) : (

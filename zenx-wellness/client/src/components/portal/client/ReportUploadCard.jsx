@@ -32,14 +32,14 @@ export function ReportUploadCard() {
   }
 
   return (
-    <section className="rounded-card border border-line bg-white p-6 shadow-lift">
+    <section className="record-upload-panel rounded-card border border-line bg-white p-6 shadow-lift">
       <h2 className="text-xl font-semibold text-forest">Upload a report</h2>
       <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
         <div className="rounded-card border border-dashed border-sage bg-cream/60 p-6 text-center transition-colors hover:border-coral/40">
           <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-white text-brand-strong shadow-soft">
             <UploadCloud className="size-5" aria-hidden="true" />
           </span>
-          <strong className="block text-sm text-forest">{file ? file.name : 'Drop a report here'}</strong>
+          <strong className="block text-sm text-forest">{file ? file.name : 'Choose a report or photo'}</strong>
           <p className="mt-1 text-xs text-muted-foreground">PDF, JPG, PNG, or WebP · up to 10 MB</p>
           <Button
             type="button"
@@ -53,6 +53,7 @@ export function ReportUploadCard() {
         </div>
 
         <Textarea
+          aria-label="Note for your dietitian (optional)"
           placeholder="Add a note for your dietitian (optional)"
           value={note}
           onChange={(e) => setNote(e.target.value)}

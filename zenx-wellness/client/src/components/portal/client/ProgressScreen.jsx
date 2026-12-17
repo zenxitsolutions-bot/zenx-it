@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useProgress } from '@/hooks/useProgress';
 import { computeProgressStats, formatMeasurementHint } from '@/lib/clientPortal';
 import { WeightTrendChart } from './WeightTrendChart';
+import { ProgressHero } from './ProgressHero';
+import { ProgressSummary } from './ProgressSummary';
 import { ProgressEntryDialog } from './ProgressEntryDialog';
 import { ProgressHistoryTable } from './ProgressHistoryTable';
 
@@ -44,17 +46,8 @@ export function ProgressScreen() {
     : [];
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-brand-strong uppercase">Look how far you've come</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-forest">Your progress</h1>
-          <p className="mt-1.5 text-muted-foreground">Every update tells a story of care and consistency.</p>
-        </div>
-        <Button onClick={() => setDialogOpen(true)} size="lg" className="rounded-pill">
-          Update today's progress
-        </Button>
-      </div>
+    <div className="portal-page client-progress-page">
+      <ProgressHero onAdd={() => setDialogOpen(true)} />
 
       {isLoading ? (
         <Skeleton className="h-72 w-full" />
@@ -80,12 +73,13 @@ export function ProgressScreen() {
           }
         />
       ) : (
-        <div className="grid gap-5 min-[900px]:grid-cols-[1fr_280px]">
-          <section className="rounded-card border border-line bg-white p-6 shadow-lift">
-            <div className="flex items-center justify-between">
+        <div className="progress-workspace">
+          <ProgressSummary stats={stats} />
+          <section className="progress-chart-panel rounded-card border border-line bg-white p-6 shadow-lift">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-forest">Your weight trend</h2>
-                <span className="text-xs text-muted-foreground">Every check-in you've logged so far</span>
+                <h2 className="text-xl font-semibold text-forest">The bigger picture</h2>
+                <span className="text-xs text-muted-foreground">Your weight trend across all check-ins</span>
               </div>
               <strong
                 className={`rounded-pill px-3 py-1 text-sm tabular-nums ${
@@ -104,7 +98,7 @@ export function ProgressScreen() {
           </section>
 
           <aside className="rounded-card border border-line bg-white p-6 shadow-soft">
-            <h2 className="text-xl font-semibold text-forest">Lovely milestones</h2>
+            <h2 className="text-xl font-semibold text-forest">Your consistency</h2>
             <div className="mt-4 grid gap-4">
               {milestones.map(({ icon: Icon, title, description }) => (
                 <div key={title} className="flex gap-3">
@@ -120,9 +114,9 @@ export function ProgressScreen() {
             </div>
           </aside>
 
-          <section className="rounded-card border border-line bg-white p-6 shadow-soft min-[900px]:col-span-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-forest">Measurements</h2>
+          <section className="progress-detail-panel rounded-card border border-line bg-white p-6 shadow-soft progress-full-width">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold text-forest">Your latest measurements</h2>
               {!stats.previous && (
                 <span className="text-xs text-muted-foreground">Log a second entry to start seeing change over time</span>
               )}
@@ -144,8 +138,8 @@ export function ProgressScreen() {
             </div>
           </section>
 
-          <section className="rounded-card border border-line bg-white p-6 shadow-soft min-[900px]:col-span-2">
-            <h2 className="text-xl font-semibold text-forest">Full history</h2>
+          <section className="rounded-card border border-line bg-white p-6 shadow-soft progress-full-width">
+            <h2 className="text-xl font-semibold text-forest">Check-in history</h2>
             <span className="text-xs text-muted-foreground">Every check-in you've logged, most recent first</span>
             <div className="mt-4">
               <ProgressHistoryTable entries={stats.sorted} />

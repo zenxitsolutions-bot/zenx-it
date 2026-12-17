@@ -1,3 +1,5 @@
+import { PaymentSetupFields } from '../customers/PaymentSetupFields';
+import { emptyPayments } from '../../types/payments';
 import { useEffect, useState, type FormEvent } from "react";
 import { PartyPopper, CheckCircle2, Copy, RefreshCw, AlertCircle } from "lucide-react";
 import { Modal } from "../ui/Modal";
@@ -25,6 +27,8 @@ function slugsFor(option: AccessOption): ApplicationSlug[] {
 }
 
 export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
+  const [paymentSettings, setPaymentSettings] = useState(emptyPayments);
+  const [syncPending, setSyncPending] = useState(false);
   const { profile } = useAuth();
   const [step, setStep] = useState<"congrats" | "form" | "success">("congrats");
   const [access, setAccess] = useState<AccessOption>("none");
@@ -42,6 +46,8 @@ export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
 
   useEffect(() => {
     if (enquiry) {
+      setPaymentSettings(emptyPayments());
+      setSyncPending(false);
       setStep("congrats");
       setAccess("none");
       const [first, ...rest] = enquiry.contact_name.split(" ");
@@ -80,6 +86,7 @@ export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
     setError(null);
     try {
       const result = await provisioningService.provisionCustomer({
+        paymentSettings,
         enquiryId: enquiry.id,
         companyName: companyName.trim(),
         companySlug,
@@ -101,6 +108,8 @@ export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
         zip: enquiry.zip,
         country: enquiry.country,
       });
+      setSyncPending(Boolean(result.company.paymentSettings?.syncPending));
+      setPaymentSettings(emptyPayments());
       setCreatedAppCount(result.grants.length);
       setStep("success");
     } catch (err) {
@@ -245,7 +254,8 @@ export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
             </div>
           </FieldWrap>
 
-          {error && (
+          {(access === "zenx-dietitian" || access === "both") && <PaymentSetupFields value={paymentSettings} onChange={setPaymentSettings} />}
+        {error && (
             <div className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-dangerInk">
               <AlertCircle size={14} />
               {error}
@@ -299,6 +309,7 @@ export function ConvertFlow({ enquiry, onClose }: ConvertFlowProps) {
           </div>
         </div>
 
+        {syncPending && <p role="status" className="mt-4 text-sm text-dim">Payment setup saved. Sync to the dietitian application is pending and will retry automatically.</p>}
         <Button className="mt-6 w-full" onClick={() => onClose(true)}>
           Done
         </Button>

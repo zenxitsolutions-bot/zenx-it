@@ -11,7 +11,7 @@ export function useBilling(clientId) {
     if (!clientId && user?.role === 'client' && query.data && Boolean(user.billingRestricted) !== query.data.restricted) updateUser({ ...user, billingRestricted: query.data.restricted });
   }, [clientId, user, query.data, updateUser]);
   const mutation = useMutation({ mutationFn: (values) => saveBilling({ clientId, ...values }),
-    onSuccess: (data) => { queryClient.setQueryData(['billing', clientId ?? 'me'], data); queryClient.invalidateQueries({ queryKey: ['billing-overview'] }); toast.success('Payment details saved'); },
+    onSuccess: (data) => { queryClient.setQueryData(['billing', clientId ?? 'me'], data); queryClient.invalidateQueries({ queryKey: ['billing-overview'] }); queryClient.invalidateQueries({ queryKey: ['referrals'] }); toast.success('Payment details saved'); },
     onError: (error) => toast.error(error.response?.data?.error ?? 'Could not save payment details'),
   });
   return { ...query, save: mutation.mutateAsync, saving: mutation.isPending };

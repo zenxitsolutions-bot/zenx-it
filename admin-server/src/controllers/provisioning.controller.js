@@ -1,3 +1,4 @@
+import { preparePayments, writePayments, readPayments, publicPayments, syncPayments } from '../models/CompanyPayments.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -82,6 +83,11 @@ export const provisionCustomerAccount = asyncHandler(async (req, res) => {
       status: status ?? 'ACTIVE',
       subscriptionPlan: subscriptionPlan ?? null,
     }, conn);
+    if (req.body.paymentSettings) {
+      const prepared = await preparePayments(req.body.paymentSettings, company.id);
+      await writePayments(company.id, prepared, conn);
+      company.paymentSettings = { ...prepared.settings, syncPending: true };
+    }
     const user = await createUser(
       { email, passwordHash: await hashPassword(password), firstName, lastName, phone, jobTitle, mustChangePassword: true },
       conn
@@ -135,5 +141,14 @@ export const provisionCustomerAccount = asyncHandler(async (req, res) => {
     console.error('[provisionCustomerAccount] welcome email failed', safeErrorMeta(err));
   }
 
+  if (req.body.paymentSettings) {
+    try {
+      await syncPayments(company.id);
+      company.paymentSettings = publicPayments(await readPayments(company.id));
+    } catch {
+      // Canonical settings and account already committed: never invite duplicate provisioning.
+      console.warn('[payments] Company created; payment mirror is pending retry.');
+    }
+  }
   res.status(201).json({ company, user: toPublicAccount(user), grants });
 });

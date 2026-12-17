@@ -1,3 +1,4 @@
+import { DietitianMatchPreview } from '@/components/portal/admin/DietitianMatchPreview';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -51,7 +52,7 @@ export function ClientOverviewTab({ client }) {
   }
 
   return (
-    <div className="grid gap-5 min-[700px]:grid-cols-2">
+    <div className="profile-overview-grid grid gap-5 min-[700px]:grid-cols-2">
       <section className="rounded-card bg-white p-6 shadow-soft">
         <div className="flex items-center justify-between">
           <h2 className="text-xl">Client information</h2>
@@ -111,10 +112,12 @@ export function ClientOverviewTab({ client }) {
             </dd>
           </div>
         </dl>
+          {isAdmin && <DietitianMatchPreview dietitians={dietitians ?? []} value={client.assignedDietitian} />}
+
       </section>
 
       <section className="rounded-card bg-white p-6 shadow-soft">
-        <h2 className="text-xl">Plan</h2>
+        <h2 className="text-xl">Membership plan</h2>
         <div className="mt-4 rounded-xl bg-cream p-3">
           <strong className="block text-sm text-forest">{client.programPlan?.name ?? 'No plan assigned'}</strong>
           {client.planDuration && (

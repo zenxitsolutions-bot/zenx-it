@@ -8,6 +8,7 @@ import { generateId } from "../utils/id";
 import type { ApplicationSlug, Company, ZenxUser, ApplicationAccess } from "../types/domain";
 
 export interface ProvisionCustomerInput {
+  paymentSettings?: import('../types/payments').CompanyPaymentSettings;
   enquiryId: string | null;
   companyName: string;
   companySlug: string;

@@ -14,6 +14,7 @@ import { hasPermission } from '@/lib/permissions';
 const MAX_TABS = 5;
 
 export function MobileNav() {
+
   const { user } = useAuth();
   const items = portalItemsFor(user).slice(0, MAX_TABS);
   const canMessage = user.role === 'client' || hasPermission(user, 'messages.use');
@@ -59,7 +60,7 @@ export function MobileNav() {
                   </span>
                   {/* The label is truncated to the tab width rather than wrapped: a two-line tab
                       would make the bar taller than its neighbours on a 360px screen. */}
-                  <span className="w-full truncate text-center">{label}</span>
+                  <span className="w-full truncate text-center">{(label)}</span>
                 </>
               )}
             </NavLink>

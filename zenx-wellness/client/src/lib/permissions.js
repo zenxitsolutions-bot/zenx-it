@@ -4,6 +4,7 @@ export {
 import { hasPermission, isMainAdmin, getEffectivePermissions } from '../../../shared/permissions.js';
 
 const ROUTE_PERMISSIONS = {
+  referrals: ['referrals.view'],
   payments: ['payments.view'],
   clients: ['clients.view'], plan: ['diet_plans.view'], 'saved-plans': ['diet_plans.view'],
   activities: ['activities.view'], recipes: ['recipes.view'], calls: ['calls.view'], messages: ['messages.use'], support: ['messages.use'],
@@ -16,7 +17,7 @@ export function canAccessPortal(user, path) {
   if (!user) return false;
   const parts = path.replace(/^.*\/app\/?/, '').split('/');
   const section = parts[0];
-  if (user.role === 'client') return (user.billingRestricted ? ['payments'] : ['overview', 'meals', 'progress', 'calls', 'messages', 'reports', 'payments']).includes(section);
+  if (user.role === 'client') return (user.billingRestricted ? ['payments'] : ['overview', 'meals', 'progress', 'calls', 'messages', 'reports', 'payments', 'referrals']).includes(section);
   if (section === 'permissions') return user.role === 'admin' && (
     isMainAdmin(user) || hasPermission(user, 'permissions.manage') || user.permissionsConfigured === false
   );
