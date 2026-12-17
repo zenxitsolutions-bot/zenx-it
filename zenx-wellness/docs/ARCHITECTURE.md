@@ -90,3 +90,6 @@ See `CLAUDE.md` §1 and the approved plan for the full `client/`/`server/` layou
 The marketing site itself (the ported legacy homepage beyond the scaffold placeholder), the
 dietitian-side Overview dashboard, admin usage of the weekly plan builder, and file storage
 beyond local disk — see `docs/PROGRESS.md` for the full current-status summary.
+
+### Durable report originals (2026-12-16)
+Report metadata remains in reports. New validated PDF/PNG/JPEG/WebP bytes are stored separately in report_files (MEDIUMBLOB, cascading report foreign key), within the metadata transaction. Lists never select binary content; authorized file requests read the original only after company/ownership checks. Legacy disk reads remain compatible. PDF previews use a locally bundled PDF.js worker and canvas pages, avoiding sandboxed native PDF plugins; no PDF scripting layer is enabled. Client builds now require Node >=22.13 for the patched PDF.js dependency.

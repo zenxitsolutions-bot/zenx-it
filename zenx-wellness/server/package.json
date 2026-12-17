@@ -24,7 +24,8 @@
     "test:integration": "node tests/runIntegrationTests.js",
     "test:referrals": "node tests/runReferralTests.js",
     "test:payments": "node --test tests/unit/paymentSecurity.test.js && node tests/runPaymentTests.js",
-    "test:billing": "node --test tests/unit/billing.test.js && node tests/runBillingTests.js"
+    "test:billing": "node --test tests/unit/billing.test.js && node tests/runBillingTests.js",
+    "test:reports": "node --test tests/unit/compressReportUpload.test.js && node tests/runReportFileTests.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -46,6 +47,7 @@
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4",
     "resend": "^6.21.0",
+    "sharp": "0.34.5",
     "zod": "^3.23.8"
   },
   "devDependencies": {

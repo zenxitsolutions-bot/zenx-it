@@ -954,3 +954,7 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-16: Refined membership creation, client-dietitian previews, growth insights and admin sidebar categories; added navigation invariants tests. [Work log](worklog/2026-12-16.md).
 - 2026-12-16: Added persisted client plan amount/discount/final-fee setup with server validation and discounted-balance integration tests. [Work log](worklog/2026-12-16.md).
 - 2026-12-16: Removed isolated local demo tenants, completed final checks and prepared the accumulated portal/payment/referral updates for GitHub. [Work log](worklog/2026-12-16.md).
+
+- 2026-12-16: Fixed blocked report PDF previews with lazy PDF.js canvas rendering, pagination/zoom and download fallback. Report originals now persist transactionally in MySQL rather than ephemeral server disk. Four report integration tests and client production build pass; old missing files require restore/re-upload.
+
+- 2026-12-16: Added lossless report-image storage compression with exact pixel verification, minimum 5% saving and safe original fallback. PDFs remain byte-identical. Two compression unit tests and five report integration tests passed.

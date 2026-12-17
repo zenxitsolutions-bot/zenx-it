@@ -498,6 +498,14 @@ CREATE TABLE IF NOT EXISTS reports (
   CONSTRAINT fk_reports_client FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Report bytes survive application restarts/redeploys; metadata lists never load this blob.
+CREATE TABLE IF NOT EXISTS report_files (
+  report_id VARCHAR(36) PRIMARY KEY,
+  content MEDIUMBLOB NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  CONSTRAINT fk_report_files_report FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- General client notes (spec §6, item 6) — deliberately separate from `calls.notes` (tied to one
 -- specific call) and `reports.note` (tied to one specific report upload): this is free-standing
 -- context about the client that isn't attached to any other record. Author-editable, admin can

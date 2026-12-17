@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { compressReportUpload } from '../utils/compressReportUpload.js';
+import { findReportFile } from '../models/ReportFile.js';
 import path from 'node:path';
 import {
   listReports as queryReports,
@@ -11,7 +14,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { assertDietitianOwnsClient, assertUserInCompany } from '../utils/scope.js';
 import { toClientShape } from '../utils/serialize.js';
-import { uploadsDir, persistUpload } from '../middleware/upload.js';
+import { uploadsDir } from '../middleware/upload.js';
 import { safeDownloadType } from '../utils/uploadContent.js';
 
 // RFC 6266: an ASCII-safe `filename` for older clients, plus the real name (which may contain
@@ -42,12 +45,15 @@ export const listReports = asyncHandler(async (req, res) => {
 
 export const createReport = asyncHandler(async (req, res) => {
   if (!req.file) throw ApiError.badRequest('file is required');
-  const filename = await persistUpload(req.file);
+  req.file = await compressReportUpload(req.file);
+  const filename = `${randomUUID()}.${req.file.extension}`;
 
   const report = await createReportRecord({
     client: req.user.id,
     fileName: req.file.originalname,
     filePath: filename,
+    fileBuffer: req.file.buffer,
+    mimeType: req.file.mime,
     note: req.body.note,
   });
   res.status(201).json(toClientShape(report));
@@ -99,16 +105,20 @@ export const getReportFile = asyncHandler(async (req, res, next) => {
   // download; the client's own "Download original" button handles downloading from the already-
   // fetched bytes instead of relying on this header.
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  const contentType = safeDownloadType(report.filePath);
+  const stored = await findReportFile(report.id);
+  const contentType = stored && ['application/pdf','image/png','image/jpeg','image/webp'].includes(stored.mimeType) ? stored.mimeType : safeDownloadType(report.filePath);
   res.setHeader('Content-Type', contentType);
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
   res.setHeader('Content-Disposition', contentDispositionHeader(report.fileName, contentType === 'application/octet-stream' ? 'attachment' : 'inline'));
 
+  if (stored) return res.send(stored.buffer);
+
+  // Compatibility for files uploaded before database-backed report storage.
   res.sendFile(absolutePath, (err) => {
     if (!err) return;
-    if (err.code === 'ENOENT') return next(ApiError.notFound('The uploaded file could not be found on the server'));
+    if (err.code === 'ENOENT') return next(ApiError.notFound('The original upload is missing from server storage. Please upload this report again.'));
     if (!res.headersSent) next(err);
   });
 });

@@ -556,7 +556,7 @@ used for calls/reminders) — no websocket infrastructure was added, per the spe
 |---|---|---|---|
 | GET | `/reports` | Auth (own) | `?client=` (dietitian: only their assigned client, `403` otherwise; no `?client=` defaults to all of the dietitian's own clients; admin: any/all) → `[report]` (`client` populated to `{_id, name}`, each has a `feedback[]` thread) |
 | POST | `/reports` | client | `multipart/form-data {file, note?}` → `{report}` (status `pending`) |
-| GET | `/reports/:id/file` | client(own), dietitian(own client), admin | → the uploaded file's raw bytes, `Content-Type` inferred from its extension, `Content-Disposition: inline` — same per-role ownership rule as `GET /reports` (`403` otherwise), `404` if the report or the on-disk file doesn't exist |
+| GET | `/reports/:id/file` | client(own), dietitian(own client), admin | → the uploaded file's raw bytes, `Content-Type` from validated stored MIME (extension fallback for legacy uploads), `Content-Disposition: inline` — same per-role ownership rule as `GET /reports` (`403` otherwise), `404` if the report or the original file is missing |
 | POST | `/reports/:id/feedback` | dietitian, admin | `{message, status?}` → `{report}` — appends one entry to `feedback[]` and sets `status` (default `reviewed`) |
 | DELETE | `/reports/:id` | client(own), admin | → `204` |
 
@@ -838,3 +838,5 @@ GET /api/billing/overview requires payments.view and a staff role. Returns clien
 `POST /users` optional `billing.config`, and `PUT /billing/clients/:clientId`, now accept optional `pricing: { baseMinor, discountMinor }`. Amounts are integer minor units (0..1,000,000,000); discount cannot exceed base and `totalMinor` must equal `baseMinor - discountMinor`. Legacy requests without pricing remain valid. Billing responses include the saved pricing breakdown; public client responses expose only this fee breakdown, not staff notes. Existing receipt/reward limits use the discounted `totalMinor`.
 
 The idempotent migration adds nullable `client_billing.pricing_details` JSON. Run the normal database migration before deploying the API. Existing bills keep their total; their edit form starts with that total as the base and zero discount. Fee setup/discount editing requires `payments.manage`; automation remains separately permission-gated.
+
+Report image storage optimisation: new uploads of at least 128 KiB may be encoded as lossless WebP before persistence. The response filename/MIME matches the stored format. No resizing or lossy quality setting is used. The original is retained unless savings reach 5% and decoded dimensions/pixels match exactly. PDFs, animated/high-bit-depth/profiled images, oversized pixel dimensions and compression failures keep their original bytes. Compression changes database storage size, not the incoming 10 MB upload limit or network transfer size.

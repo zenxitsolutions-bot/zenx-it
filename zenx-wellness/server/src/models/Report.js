@@ -1,3 +1,4 @@
+import { saveReportFile } from './ReportFile.js';
 import { pool, withTransaction } from '../db/pool.js';
 import { newId } from '../db/id.js';
 
@@ -72,12 +73,12 @@ export async function findReportById(id) {
   return mapReport(rows[0], feedbackByReport.get(id) ?? []);
 }
 
-export async function createReport({ client, fileName, filePath, note = null }) {
+export async function createReport({ client, fileName, filePath, note = null, fileBuffer, mimeType }) {
   const id = newId();
-  await pool.query(
-    'INSERT INTO reports (id, client_id, file_name, file_path, note) VALUES (?, ?, ?, ?, ?)',
-    [id, client, fileName, filePath, note]
-  );
+  await withTransaction(async (conn) => {
+    await conn.query('INSERT INTO reports (id, client_id, file_name, file_path, note) VALUES (?, ?, ?, ?, ?)', [id, client, fileName, filePath, note]);
+    if (fileBuffer) await saveReportFile(id, fileBuffer, mimeType, conn);
+  });
   return findReportById(id);
 }
 
