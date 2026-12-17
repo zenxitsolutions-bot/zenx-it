@@ -10,7 +10,11 @@ export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createUserRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['billing-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
+    },
   });
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pencil, Trash2, Utensils } from 'lucide-react';
+import { ClientProfileEmptyPanel } from './ClientProfileEmptyPanel';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -51,13 +52,7 @@ export function ClientMealsTab({ clientId }) {
     );
   }
   if (plans.length === 0) {
-    return (
-      <EmptyState
-        icon={Utensils}
-        title="No weekly plans"
-        description="This client's weekly plans will show up here once they are created."
-      />
-    );
+    return <ClientProfileEmptyPanel section="meals" clientId={clientId} onRefresh={refetch} />;
   }
 
   return (

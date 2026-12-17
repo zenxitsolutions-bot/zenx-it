@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -197,16 +198,17 @@ export function RecipeFormDialog({ open, onOpenChange, recipe, onSaved }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="creation-dialog recipe-creation-dialog">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit recipe' : 'Create a recipe'}</DialogTitle>
           <DialogDescription>
-            Custom recipes stay on your practice. The Healthy Indian catalog is already shared with every active ZenX customer.
+            Build a reusable recipe with clear portions, ingredients and simple cooking steps.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form">
+            <CreationSection number="01" title="Recipe basics" description="Name your dish and set its portions and preparation time.">
             <div className="grid grid-cols-[64px_1fr] gap-3">
               <FormField control={form.control} name="emoji" render={({ field }) => (
                 <FormItem>
@@ -304,6 +306,8 @@ export function RecipeFormDialog({ open, onOpenChange, recipe, onSaved }) {
               </FormItem>
             )} />
 
+            </CreationSection>
+            <CreationSection number="02" title="Nutrition & dietary needs" description="Add values per serving and highlight important allergens.">
             <div>
               <p className="mb-2 text-sm font-medium">Dietary tags</p>
               <div className="flex flex-wrap gap-1.5">
@@ -331,7 +335,7 @@ export function RecipeFormDialog({ open, onOpenChange, recipe, onSaved }) {
               </FormItem>
             )} />
 
-            <div className="grid grid-cols-3 gap-3 min-[640px]:grid-cols-6">
+            <div className="grid grid-cols-3 gap-3">
               {['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugar'].map((name) => (
                 <FormField key={name} control={form.control} name={name} render={({ field }) => (
                   <FormItem>
@@ -351,6 +355,8 @@ export function RecipeFormDialog({ open, onOpenChange, recipe, onSaved }) {
               </FormItem>
             )} />
 
+            </CreationSection>
+            <CreationSection number="03" title="Ingredients & method" description="Use one ingredient or cooking step per line.">
             <FormField control={form.control} name="ingredients" render={({ field }) => (
               <FormItem>
                 <FormLabel>Ingredients (one per line, with quantities)</FormLabel>
@@ -375,12 +381,16 @@ export function RecipeFormDialog({ open, onOpenChange, recipe, onSaved }) {
               </FormItem>
             )} />
 
+            </CreationSection>
+            <CreationSection number="04" title="Recipe image" description="Choose a clear photo of the finished dish.">
             <div>
               <p className="mb-1 text-sm font-medium">Recipe image</p>
               <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)} />
             </div>
 
-            <div className="flex items-center justify-between gap-3">
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
               {isEdit && recipe?.visibility !== 'shared' ? (
                 confirmingDelete ? (
                   <div className="flex items-center gap-2 text-sm">

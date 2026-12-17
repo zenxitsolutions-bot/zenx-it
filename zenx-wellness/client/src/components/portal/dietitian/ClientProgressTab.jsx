@@ -1,5 +1,5 @@
 import { ProgressSummary } from '@/components/portal/client/ProgressSummary';
-import { LineChart } from 'lucide-react';
+import { ClientProfileEmptyPanel } from './ClientProfileEmptyPanel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/portal/shared/StatCard';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
@@ -30,7 +30,7 @@ export function ClientProgressTab({ clientId }) {
     );
   }
   if (!stats) {
-    return <EmptyState icon={LineChart} title="No progress logged yet" description="Entries this client logs will appear here." />;
+    return <ClientProfileEmptyPanel section="progress" clientId={clientId} onRefresh={refetch} />;
   }
 
   return (

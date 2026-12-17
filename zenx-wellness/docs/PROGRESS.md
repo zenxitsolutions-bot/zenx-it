@@ -958,3 +958,11 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-16: Fixed blocked report PDF previews with lazy PDF.js canvas rendering, pagination/zoom and download fallback. Report originals now persist transactionally in MySQL rather than ephemeral server disk. Four report integration tests and client production build pass; old missing files require restore/re-upload.
 
 - 2026-12-16: Added lossless report-image storage compression with exact pixel verification, minimum 5% saving and safe original fallback. PDFs remain byte-identical. Two compression unit tests and five report integration tests passed.
+
+- 2026-12-16: Client creation now exposes billing setup by default for permitted staff and refreshes Payments immediately. User/recipe/activity creation dialogs share structured sections and responsive sticky actions.
+
+- 2026-12-16: Redesigned client-profile Calls with compact date cards, status filters/counts and on-demand consultation-note editing; verified in Chrome and production build.
+
+- 2026-12-16: Matched client-profile Progress and Meal plans to Calls: compact workspaces, expandable paginated check-ins and Published/Draft plan filtering with existing permitted actions.
+
+- Correction to preceding entry: reverted the populated Progress/Meal plans redesign. Updated only the empty states within the actual staff client profile tabs, matching the user screenshots; verified both via ClientProfileScreen in Chrome.

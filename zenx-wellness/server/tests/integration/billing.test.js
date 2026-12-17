@@ -124,6 +124,19 @@ test('client creation persists discount breakdown and uses the final fee for bal
   assert.deepEqual(stored.data.pricing, pricing);
   assert.equal(stored.data.totalMinor, 100000);
   assert.equal(stored.data.remainingMinor, 75000);
+  const sessionId = randomUUID();
+  // Test the billing view after the new client's mandatory first-password setup.
+  await pool.query('UPDATE users SET must_change_password=0 WHERE id=?', [created.data._id]);
+  const [[account]] = await pool.query('SELECT password_hash FROM users WHERE id=?', [created.data._id]);
+  await createSession({ id: sessionId, kind: 'wellness', accountId: created.data._id, companyId: companies[0], refreshToken: randomUUID(), passwordHash: account.password_hash, expiresAt: new Date(Date.now() + 3600000) });
+  users.discountClient = { id: created.data._id, token: signAccessToken({ id: created.data._id, role: 'client', companyId: companies[0] }, sessionId) };
+  const clientView = await request('discountClient', '/billing/me');
+  assert.equal(clientView.status, 200);
+  assert.deepEqual(clientView.data.pricing, pricing);
+  assert.equal(clientView.data.totalMinor, 100000);
+  assert.equal(clientView.data.remainingMinor, 75000);
+  const overview = await request('admin', '/billing/overview');
+  assert.equal(overview.data.clients.find((client) => client.id === created.data._id).totalMinor, 100000);
   assert.equal((await request('admin', url, 'PUT', { ...setup, totalMinor: 110000 })).status, 400);
   const updated = await request('admin', url, 'PUT', { ...setup, totalMinor: 90000, pricing: { baseMinor: 120000, discountMinor: 30000 } });
   assert.equal(updated.status, 200);

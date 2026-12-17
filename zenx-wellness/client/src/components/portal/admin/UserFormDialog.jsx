@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { calculateFeePricing } from '@/lib/billingPricing';
 import { DietitianMatchPreview } from './DietitianMatchPreview';
 import { useEffect, useMemo } from 'react';
@@ -90,7 +91,7 @@ const schema = z
   });
 
 const EMPTY = {
-  setUpBilling: false, billingConfig: emptyBilling, initialPaid: false, initialReceipt: emptyReceipt, autoDeactivate: false, graceDays: 0,
+  setUpBilling: false, billingConfig: { ...emptyBilling, total: '' }, initialPaid: false, initialReceipt: emptyReceipt, autoDeactivate: false, graceDays: 0,
   name: '',
   email: '',
   password: '',
@@ -142,8 +143,8 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
   }
 
   useEffect(() => {
-    if (open) form.reset({ ...EMPTY, role: allowedRoles.includes(initialRole) ? initialRole : allowedRoles[0] ?? 'client' });
-  }, [open, form, allowedRoles, initialRole]);
+    if (open) form.reset({ ...EMPTY, setUpBilling: hasPermission(viewer, 'payments.manage'), role: allowedRoles.includes(initialRole) ? initialRole : allowedRoles[0] ?? 'client' });
+  }, [open, form, allowedRoles, initialRole, viewer]);
 
   function onSubmit(values) {
     if (!allowedRoles.includes(values.role)) return;
@@ -196,14 +197,15 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="creation-dialog user-creation-dialog">
         <DialogHeader>
           <DialogTitle>Add a user</DialogTitle>
-          <DialogDescription>Create a client, dietitian, or admin account directly.</DialogDescription>
+          <DialogDescription>Create an account, connect their care team and set up client payments.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form user-creation-form">
+            <CreationSection number="01" title="Account details" description="Choose a role and enter their sign-in and contact details.">
             <FormField
               control={form.control}
               name="name"
@@ -331,8 +333,11 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
               </>
             )}
 
+            </CreationSection>
+            {role === 'client' && <BillingSetupFields form={form} />}
             {role === 'client' && (
               <>
+                <CreationSection number="03" title="Care & preferences" description="Assign a dietitian and choose the right plan." className="creation-full">
                 {mayAssign && <FormField
                   control={form.control}
                   name="assignedDietitian"
@@ -447,7 +452,8 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                     </FormItem>
                   )}
                 />
-                <BillingSetupFields form={form} />
+                </CreationSection>
+                <div className="creation-full creation-schedule">
                 {maySchedule && <FormField
                   control={form.control}
                   name="setUpSchedule"
@@ -472,10 +478,12 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                     />
                   </div>
                 )}
+                </div>
               </>
             )}
 
-            <div className="flex justify-end">
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button
                 type="submit"
                 disabled={createUser.isPending}
