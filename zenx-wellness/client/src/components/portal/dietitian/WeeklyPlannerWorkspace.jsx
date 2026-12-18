@@ -21,7 +21,9 @@ export function WeeklyPlannerWorkspace() {
   const requestedTab = ['saved', 'clients'].includes(params.get('tab')) ? params.get('tab') : 'planner';
   const tab = editingSaved ? 'saved' : editingClient ? 'clients' : editingPublished ? 'planner' : requestedTab;
   const [savedVisited, setSavedVisited] = useState(requestedTab === 'saved');
+  const [clientsVisited, setClientsVisited] = useState(requestedTab === 'clients');
   useEffect(() => { if (requestedTab === 'saved') setSavedVisited(true); }, [requestedTab]);
+  useEffect(() => { if (requestedTab === 'clients') setClientsVisited(true); }, [requestedTab]);
   function selectTab(value) {
     if (editingPublished && value !== 'planner') return;
     if (editingSaved && value !== 'saved') return;
@@ -53,7 +55,7 @@ export function WeeklyPlannerWorkspace() {
           <PlanBuilderScreen embedded onOpenSaved={() => selectTab('saved')} onPublishedEditingChange={setEditingPublished} />
         </TabsContent>
         <TabsContent value="saved" forceMount className={tab !== 'saved' ? 'hidden' : ''}>{(savedVisited || tab === 'saved') && <Suspense fallback={<Skeleton className="h-64 w-full" />}><SavedPlans key={savedSession} embedded onEditingChange={setEditingSaved} onBusyChange={setSavingSaved} /></Suspense>}</TabsContent>
-        <TabsContent value="clients"><Suspense fallback={<Skeleton className="h-64 w-full" />}><ClientPlans key={clientSession} onEditingChange={setEditingClient} onBusyChange={setSavingClient} /></Suspense></TabsContent>
+        <TabsContent value="clients" forceMount className={tab !== 'clients' ? 'hidden' : ''}>{(clientsVisited || tab === 'clients') && <Suspense fallback={<Skeleton className="h-64 w-full" />}><ClientPlans key={clientSession} onEditingChange={setEditingClient} onBusyChange={setSavingClient} /></Suspense>}</TabsContent>
       </Tabs>
       <SavedDietLeaveGuard dirty={editingSaved || editingClient} busy={savingSaved || savingClient} onDiscard={() => {
         if (editingSaved) setSavedSession((current) => current + 1);

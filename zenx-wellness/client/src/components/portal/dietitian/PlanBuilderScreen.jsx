@@ -41,6 +41,7 @@ import { capturePlanSave, hasNewPlanEdits, acknowledgeMealStates } from '@/lib/p
 import { plannerCollisionDetection as collisionDetection } from '@/lib/plannerCollision';
 import { useMealSwapReview } from '@/hooks/useMealSwapReview';
 import { MealSwapReviewDialog } from './MealSwapReviewDialog';
+import { plannerReturnHref } from '@/lib/clientPlanOverview';
 
 const SAVE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: "Couldn't save" };
 
@@ -517,7 +518,16 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
     const params = new URLSearchParams({ plan: plan._id, client: clientId, week: plan.week,
       weekEnd: plan.weekEnd || plan.week });
     if (edit) params.set('edit', '1');
+    if (plannerReturnHref(companySlug, searchParams)) params.set('returnTo', searchParams.get('returnTo'));
     navigate(`/${companySlug}/app/plan?${params}`);
+  }
+
+  function returnToSourcePlans() {
+    const href = plannerReturnHref(companySlug, searchParams);
+    if (!href) return false;
+    onPublishedEditingChange?.(false);
+    navigate(href, { replace: true });
+    return true;
   }
 
   function finishPublishedEditing() {
@@ -552,7 +562,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
     if (await save({ published: true, expectedMealState: expectedMealStateRef.current,
       ...(swapResolutions.length ? { notifySwaps: true, swapResolutions } : {}) })) {
       toast.success('Published plan updated. Your client can see the saved changes.');
-      finishPublishedEditing();
+      if (!returnToSourcePlans()) finishPublishedEditing();
     }
   }
 
@@ -702,7 +712,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
           {!isPublished && ownsPlan && canPublish && !hasPermission(user, 'diet_plans.edit') && planId && <Button
             disabled={updatePlan.isPending}
             onClick={() => updatePlan.mutate({ planId, published: true }, {
-              onSuccess: () => toast.success('Weekly plan published.'),
+              onSuccess: () => { toast.success('Weekly plan published.'); returnToSourcePlans(); },
               onError: (error) => toast.error(error.response?.data?.error || 'Could not publish this plan.'),
             })}
           >Publish existing draft</Button>}
@@ -941,7 +951,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
               ? 'Weekly plan published and saved for reuse.'
               : 'Weekly plan published — your client can now see it.'
           );
-          openPlan({ _id: planIdRef.current, week: weekRef.current, weekEnd: weekEndRef.current });
+          if (!returnToSourcePlans()) openPlan({ _id: planIdRef.current, week: weekRef.current, weekEnd: weekEndRef.current });
         }}
       />
 

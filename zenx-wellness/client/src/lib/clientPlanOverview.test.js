@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignedPlansForWeek, calendarWeekStart, membershipWeek, plannerAssignmentHref } from './clientPlanOverview.js';
+import { assignedPlansForWeek, calendarWeekStart, membershipWeek, plannerAssignmentHref, plannerReturnHref } from './clientPlanOverview.js';
 
 test('membership week uses calendar days across year and DST boundaries, not ISO week number', () => {
   const client = { programPlan: { name: 'Care plan' }, planStartedOn: '2026-12-28', planEndDate: '2027-03-28' };
@@ -28,5 +28,16 @@ test('published edit links identify the exact client/plan and preserve custom da
   assert.equal(url.searchParams.get('client'), 'client-1');
   assert.equal(url.searchParams.get('weekEnd'), '2026-12-25');
   assert.equal(url.searchParams.get('edit'), '1');
+  assert.equal(plannerReturnHref('clinic', url.searchParams), '/clinic/app/plan?tab=clients');
   assert.equal(new URL(plannerAssignmentHref('clinic', 'client-1', null, false, '2026-12-14'), 'https://example.test').searchParams.get('weekEnd'), '2026-12-20');
+});
+
+test('publish return destinations stay within the selected company and known planner lists', () => {
+  assert.equal(plannerReturnHref('clinic', new URLSearchParams('returnTo=saved')), '/clinic/app/plan?tab=saved');
+  assert.equal(plannerReturnHref('clinic', new URLSearchParams()), null);
+  assert.equal(plannerReturnHref('clinic', new URLSearchParams('returnTo=https://other.example')), null);
+  assert.equal(plannerReturnHref('clinic', new URLSearchParams('returnTo=planner')), null);
+  const build = new URL(plannerAssignmentHref('clinic', 'client-1', null), 'https://example.test');
+  assert.equal(plannerReturnHref('clinic', build.searchParams), '/clinic/app/plan?tab=clients');
+  assert.equal(build.searchParams.has('edit'), false);
 });

@@ -1051,3 +1051,12 @@ input, select, textarea, button { -webkit-tap-highlight-color: transparent; }
 
 .admin-today-strip .admin-overdue-call-hint { margin-top:16px; padding-top:12px; border-top:1px solid var(--color-line); font-size:12px; line-height:1.7; color:var(--color-muted-foreground); }
 .admin-today-strip .admin-overdue-call-hint a { color:var(--color-brand-strong); font-weight:600; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+
+/* Compact saved-plan library; controls remain comfortable on touch screens. */
+.saved-plans-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:12px; }
+.portal-page .saved-plan-card [data-slot="select-trigger"] { min-height:36px; height:36px; padding:6px 10px; font-size:13px; }
+.portal-page .saved-plans-search [data-slot="input"] { min-height:34px; height:34px; padding-block:4px; border:0; background:transparent; box-shadow:none; font-size:13px; }
+@media(max-width:700px) {
+ .portal-page .saved-plan-card [data-slot="select-trigger"], .portal-page .saved-plan-card [data-slot="button"] { min-height:44px; height:44px; }
+ .portal-page .saved-plans-search [data-slot="input"] { min-height:38px; height:38px; }
+}

@@ -7,7 +7,7 @@ export function SavedPlansPanel({ plans, clients, activePlanId, selectedClientId
     <h3 className="font-semibold text-forest">Start your saved-plan library</h3>
     <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Build a diet in Planner, publish it and choose Save for reuse. Its saved copy can be edited here and assigned to clients.</p>
   </section>;
-  return <section aria-label="Saved weekly plans" className="grid gap-4 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
+  return <section aria-label="Saved weekly plans" className="saved-plans-grid">
     {plans.map((plan) => <SavedPlanCard key={plan._id} plan={plan} clients={clients} active={activePlanId === plan._id} selectedClientId={selectedClientId} onSelectClient={onSelectClient} onEdit={onEditPlan} busy={busy} />)}
   </section>;
 }

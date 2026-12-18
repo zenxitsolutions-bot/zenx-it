@@ -22,8 +22,9 @@ export function assignedPlansForWeek(plans = [], week = '') {
   return plans.filter((plan) => plan.week <= end && (plan.weekEnd || plan.week) >= week);
 }
 
-export function plannerAssignmentHref(companySlug, clientId, plan, edit = false, week = '') {
+export function plannerAssignmentHref(companySlug, clientId, plan, edit = false, week = '', origin = 'clients') {
   const params = new URLSearchParams({ client: clientId });
+  if (['clients', 'saved'].includes(origin)) params.set('returnTo', origin);
   if (plan) {
     params.set('plan', plan._id);
     params.set('week', plan.week);
@@ -34,4 +35,9 @@ export function plannerAssignmentHref(companySlug, clientId, plan, edit = false,
     params.set('weekEnd', addCalendarDays(week, 6));
   }
   return `/${companySlug}/app/plan?${params}`;
+}
+
+export function plannerReturnHref(companySlug, params) {
+  const tab = params.get('returnTo');
+  return ['clients', 'saved'].includes(tab) ? `/${companySlug}/app/plan?tab=${tab}` : null;
 }

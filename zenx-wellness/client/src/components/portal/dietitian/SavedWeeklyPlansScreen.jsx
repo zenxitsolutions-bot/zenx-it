@@ -56,7 +56,7 @@ export function SavedWeeklyPlansScreen({ embedded = false, onEditingChange, onBu
         }}><Plus className="size-4" />Build saved plan</Button>}
       </div>
     </div>
-    <label className="flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-2">
+    <label className="saved-plans-search flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-1">
       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only">Search saved plans</span>
       <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a saved plan by title..." className="border-0 bg-transparent shadow-none" />
     </label>
@@ -67,7 +67,8 @@ export function SavedWeeklyPlansScreen({ embedded = false, onEditingChange, onBu
             onSelectClient={(template, clientId) => chooseEditor({template, clientId, mode:'assign'})} onEditPlan={(template) => chooseEditor({template, clientId:'', mode:'template'})} />}
     </>}
     {editor && <div ref={editorRef} className="scroll-mt-24"><SavedDietEditor key={selectionKey} {...editor} clients={clients} onClose={() => chooseEditor(null)} onDirtyChange={setDirty} onBusyChange={setBusy}
-      onSaved={(template) => { setDirty(false); setEditor((current) => current ? {...current, template} : null); }} /></div>}
+      onSaved={(template) => { setDirty(false); setEditor((current) => current ? {...current, template} : null); }}
+      onPublished={() => { setDirty(false); setBusy(false); setPendingSelection(null); setEditor(null); }} /></div>}
     <Dialog open={Boolean(pendingSelection)} onOpenChange={(open) => !open && setPendingSelection(null)}>
       <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Discard chart changes?</DialogTitle><DialogDescription>Your changes have not been saved or published. Keep editing, or discard them to continue.</DialogDescription></DialogHeader>
         <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPendingSelection(null)}>Keep editing</Button><Button onClick={() => { setEditor(pendingSelection.next); setDirty(false); setPendingSelection(null); }}>Discard changes</Button></div>
