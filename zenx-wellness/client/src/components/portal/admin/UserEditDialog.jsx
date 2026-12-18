@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { DietitianMatchPreview } from './DietitianMatchPreview';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -113,14 +114,15 @@ export function UserEditDialog({ open, onOpenChange, user, onResetPassword }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className={`creation-dialog user-edit-dialog ${role !== 'client' ? 'staff-account-edit' : ''}`}>
         <DialogHeader>
           <DialogTitle>Edit {user.name}</DialogTitle>
           <DialogDescription>{user.email}</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form">
+            <CreationSection number="01" title="Account & contact" description="Review the account role, contact details and timezone.">
             <FormField
               control={form.control}
               name="role"
@@ -188,8 +190,10 @@ export function UserEditDialog({ open, onOpenChange, user, onResetPassword }) {
               )}
             />
 
+            </CreationSection>
             {role === 'client' && (
               <>
+                <CreationSection number="02" title="Plan & care team" description="Manage membership, account access and dietitian assignment.">
                 {user.accountStatus === 'inactive' && (
                   <p className="rounded-lg bg-cream p-3 text-sm text-forest">
                     This account is inactive because their plan ended. Assign or change their plan
@@ -296,6 +300,8 @@ export function UserEditDialog({ open, onOpenChange, user, onResetPassword }) {
                     </FormItem>
                   )}
                 />}
+                </CreationSection>
+                <CreationSection number="03" title="Dietary preferences" description="Preferences and allergies for their care plan." className="creation-full user-edit-preferences">
                 <FormField
                   control={form.control}
                   name="dietPreference"
@@ -334,10 +340,12 @@ export function UserEditDialog({ open, onOpenChange, user, onResetPassword }) {
                     </FormItem>
                   )}
                 />
+                </CreationSection>
               </>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
               {onResetPassword && user._id !== viewer?._id ? (
                 <Button type="button" variant="outline" onClick={onResetPassword}>
                   Reset password

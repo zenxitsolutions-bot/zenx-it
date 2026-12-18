@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -80,14 +81,15 @@ export function ClientContactEditDialog({ open, onOpenChange, client }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="creation-dialog contact-edit-dialog">
         <DialogHeader>
           <DialogTitle>Edit client info</DialogTitle>
-          <DialogDescription>Updates {client.name}'s contact details and diet notes. They can still log in right away.</DialogDescription>
+          <DialogDescription>Keep {client.name}'s contact details and dietary preferences up to date.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form">
+            <CreationSection number="01" title="Contact & timezone" description="The details used to stay in touch and schedule appointments.">
             {typeof client.email === 'string' && <FormField
               control={form.control}
               name="email"
@@ -132,6 +134,8 @@ export function ClientContactEditDialog({ open, onOpenChange, client }) {
                 </FormItem>
               )}
             />
+            </CreationSection>
+            <CreationSection number="02" title="Dietary preferences" description="Keep food preferences and allergies clear for the care team.">
             <FormField
               control={form.control}
               name="dietPreference"
@@ -170,13 +174,17 @@ export function ClientContactEditDialog({ open, onOpenChange, client }) {
                 </FormItem>
               )}
             />
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button
               type="submit"
               disabled={updateUser.isPending}
-              className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90"
+              className="min-w-32"
             >
-              {updateUser.isPending ? 'Saving…' : 'Save'}
+              {updateUser.isPending ? 'Saving…' : 'Save changes'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

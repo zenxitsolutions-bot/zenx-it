@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { CallDurationField } from '@/components/portal/shared/CallDurationField';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -87,7 +88,7 @@ export function CallFormDialog({ open, onOpenChange, mode, call, initialSchedule
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>{isReschedule ? 'Reschedule your call' : 'Book a call'}</DialogTitle>
           <DialogDescription>
@@ -96,7 +97,8 @@ export function CallFormDialog({ open, onOpenChange, mode, call, initialSchedule
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Appointment details">
             <CallDurationField key={String(open)+mode+(call?._id ?? "")} value={durationMinutes} onChange={setDurationMinutes} />
             <FormField
               control={form.control}
@@ -147,9 +149,13 @@ export function CallFormDialog({ open, onOpenChange, mode, call, initialSchedule
               </>
             )}
 
-            <Button type="submit" disabled={isPending} className="mt-1 w-full rounded-pill">
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="submit" disabled={isPending} className="mt-1 w-full rounded-pill">
               {isPending ? 'Saving…' : isReschedule ? 'Save new time' : 'Book call'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

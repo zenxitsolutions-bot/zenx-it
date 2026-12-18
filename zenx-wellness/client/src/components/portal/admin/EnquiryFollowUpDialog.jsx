@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -78,7 +79,7 @@ export function EnquiryFollowUpDialog({ open, onOpenChange, enquiry }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>Schedule a follow-up for {enquiry.name}</DialogTitle>
           <DialogDescription>
@@ -88,7 +89,8 @@ export function EnquiryFollowUpDialog({ open, onOpenChange, enquiry }) {
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Follow-up details">
             <FormField
               control={form.control}
               name="assignedTo"
@@ -145,13 +147,17 @@ export function EnquiryFollowUpDialog({ open, onOpenChange, enquiry }) {
               )}
             />
 
-            <Button
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button
               type="submit"
               disabled={updateEnquiry.isPending}
               className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90"
             >
               {updateEnquiry.isPending ? 'Saving…' : 'Schedule follow-up'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

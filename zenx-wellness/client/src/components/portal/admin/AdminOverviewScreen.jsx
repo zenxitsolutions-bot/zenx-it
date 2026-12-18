@@ -112,7 +112,7 @@ export function AdminOverviewScreen() {
         />
       ) : (
         <>
-          <AdminTodayStrip today={data.today ?? { newEnquiriesToday: 0, followupsToday: data.followUpsToday, overdueFollowups: 0, callsScheduledToday: data.followUpsToday }} />
+          <AdminTodayStrip pastCallsHref={`${base}/calls?view=list&tab=finished`} today={data.today ?? { newEnquiriesToday: 0, followupsToday: data.followUpsToday, overdueFollowups: 0, callsScheduledToday: data.followUpsToday }} />
 
           <div className="phone-stats grid grid-cols-2 gap-4 md:grid-cols-3 min-[1450px]:grid-cols-6">
             <AdminKpiCard

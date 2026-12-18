@@ -1,5 +1,6 @@
 import { PhoneNav } from '@/components/portal/shared/PhoneNav';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { PortalPageLoading } from '@/components/PortalPageLoading';
 import { Button } from '@/components/ui/button';
 import { Outlet } from 'react-router-dom';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -33,7 +34,7 @@ export function PortalLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  if (user.billingRestricted) return <div className="min-h-screen bg-background"><header className="flex items-center justify-between border-b border-line bg-card p-5"><strong>{user.name} · Payments</strong><Button variant="outline" onClick={logout}>Sign out</Button></header><main><Outlet /></main></div>;
+  if (user.billingRestricted) return <div className="min-h-screen bg-background"><header className="flex items-center justify-between border-b border-line bg-card p-5"><strong>{user.name} · Payments</strong><Button variant="outline" onClick={logout}>Sign out</Button></header><main><Suspense fallback={<PortalPageLoading />}><Outlet /></Suspense></main></div>;
 
   return (
     <PresenceProvider>
@@ -54,7 +55,7 @@ export function PortalLayout() {
           <TimezoneMismatchBanner />
           <PortalHeader onOpenMobileNav={() => setMobileNavOpen(true)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} />
           <main className="flex-1">
-            <Outlet />
+            <Suspense fallback={<PortalPageLoading />}><Outlet /></Suspense>
           </main>
           <WellnessFooter />
           {/* Phone-only tab bar. The hamburger + drawer above it is untouched — it still reaches

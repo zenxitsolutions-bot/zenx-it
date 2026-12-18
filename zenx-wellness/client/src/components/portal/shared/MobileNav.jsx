@@ -1,3 +1,4 @@
+import { prefetchPortalPage } from '@/routes/portalPageModules';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessageCount } from '@/hooks/useMessages';
@@ -35,7 +36,7 @@ export function MobileNav() {
       <ul className="flex items-stretch justify-around">
         {items.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1">
-            <NavLink
+            <NavLink onPointerEnter={() => prefetchPortalPage(to)} onFocus={() => prefetchPortalPage(to)} onTouchStart={() => prefetchPortalPage(to)}
               to={`/${user.companySlug}${to}`}
               className={({ isActive }) =>
                 `flex h-15 flex-col items-center justify-center gap-1 px-1 text-[11px] transition-colors ${

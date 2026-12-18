@@ -966,3 +966,13 @@ One line per work session, newest first. Links to `docs/worklog/YYYY-MM-DD.md`.
 - 2026-12-16: Matched client-profile Progress and Meal plans to Calls: compact workspaces, expandable paginated check-ins and Published/Draft plan filtering with existing permitted actions.
 
 - Correction to preceding entry: reverted the populated Progress/Meal plans redesign. Updated only the empty states within the actual staff client profile tabs, matching the user screenshots; verified both via ClientProfileScreen in Chrome.
+
+- 2026-12-17: Improved local dietitian-app navigation (including admin): page-scoped Suspense preserves shell; sidebar/mobile links prefetch only page code on pointer/focus/touch intent, with shared in-flight imports and save-data/slow-connection opt-out. Verified Clients, Calendar, Recipes and Payments in an authenticated admin browser.
+
+- 2026-12-17: Separate staff Report reviews page now offers a split document library/review pane, status count filters, report-specific draft feedback and responsive stacked layout. Verified with real dietitian session and isolated UI fixtures.
+
+- 2026-12-17: Aligned Edit client info and admin user editing with the current account-creation theme, preserving validation and save logic. Verified the exact client-profile Edit dialog in Chrome.
+
+- 2026-12-17: Added final shared portal theme rules and migrated 11 older enquiry/call/availability/assignment/account forms to the existing creation-section/action-bar pattern. Source-audited portal page families; representative desktop/narrow-screen checks passed without submitting data.
+
+- 2026-12-17: Clarified dashboard Overdue as Overdue calls (scheduled before today), added a past-call review shortcut and insights invalidation after call changes; payment balances are unaffected.

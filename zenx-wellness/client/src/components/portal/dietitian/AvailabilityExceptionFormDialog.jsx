@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -63,7 +64,7 @@ export function AvailabilityExceptionFormDialog({ open, onOpenChange, initialRan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>Block time or add extra hours</DialogTitle>
           <DialogDescription>
@@ -74,7 +75,8 @@ export function AvailabilityExceptionFormDialog({ open, onOpenChange, initialRan
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Availability details">
             <FormField
               control={form.control}
               name="kind"
@@ -137,13 +139,17 @@ export function AvailabilityExceptionFormDialog({ open, onOpenChange, initialRan
                 </FormItem>
               )}
             />
-            <Button
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button
               type="submit"
               disabled={createException.isPending}
               className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90"
             >
               {createException.isPending ? 'Saving…' : 'Save'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

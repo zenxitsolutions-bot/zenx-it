@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -46,14 +47,15 @@ export function AddEnquiryDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>Add an enquiry</DialogTitle>
           <DialogDescription>Log a lead that came in outside the website form.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Enquiry details">
             <FormField
               control={form.control}
               name="name"
@@ -159,7 +161,8 @@ export function AddEnquiryDialog({ open, onOpenChange }) {
                 </FormItem>
               )}
             />
-            <div className="mt-1 flex justify-end gap-2">
+            </CreationSection>
+            <div className="creation-footer">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>

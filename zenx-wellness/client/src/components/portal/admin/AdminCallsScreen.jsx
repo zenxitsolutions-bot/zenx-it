@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DietitianScheduler } from '../dietitian/DietitianScheduler';
 import { PhoneOff } from 'lucide-react';
@@ -47,13 +47,14 @@ function mergePeople(...lists) {
 }
 
 export function AdminCallsScreen() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useCalls();
   const { data: dietitians } = useDietitians();
   const { data: admins } = useUsers({ role: 'admin' }, hasPermission(user, 'staff.view'));
-  const [tab, setTab] = useState('upcoming');
+  const [tab, setTab] = useState(() => ['all', 'upcoming', 'finished', 'cancelled'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'upcoming');
   const [kind, setKind] = useState('all');
-  const [view, setView] = useState('calendar');
+  const [view, setView] = useState(() => searchParams.get('view') === 'list' ? 'list' : 'calendar');
   const canManage = hasPermission(user, 'calls.manage');
   const [dietitianId, setDietitianId] = useState('');
   const [from, setFrom] = useState('');

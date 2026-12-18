@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -96,7 +97,7 @@ export function EnquiryConvertedDialog({ open, onOpenChange, enquiry }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>Convert {enquiry.name} to a client</DialogTitle>
           <DialogDescription>
@@ -107,7 +108,8 @@ export function EnquiryConvertedDialog({ open, onOpenChange, enquiry }) {
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Client setup">
             <FormField
               control={form.control}
               name="planId"
@@ -254,13 +256,17 @@ export function EnquiryConvertedDialog({ open, onOpenChange, enquiry }) {
                 <ConsultationScheduleFields control={form.control} watch={form.watch} warning={null} />
               </div>
             )}
-            <Button
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button
               type="submit"
               disabled={updateEnquiry.isPending}
               className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90"
             >
               {updateEnquiry.isPending ? 'Saving…' : 'Convert to client'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

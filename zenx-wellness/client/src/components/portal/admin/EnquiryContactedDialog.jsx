@@ -1,3 +1,4 @@
+import { CreationSection } from '../shared/CreationSection';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,14 +36,15 @@ export function EnquiryContactedDialog({ open, onOpenChange, enquiry }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="creation-dialog compact-creation-dialog">
         <DialogHeader>
           <DialogTitle>Mark {enquiry.name} as contacted</DialogTitle>
           <DialogDescription>Capture what was discussed — this is added to their history.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="creation-form creation-single-column">
+            <CreationSection number="01" title="Contact update">
             <FormField
               control={form.control}
               name="note"
@@ -56,13 +58,17 @@ export function EnquiryContactedDialog({ open, onOpenChange, enquiry }) {
                 </FormItem>
               )}
             />
-            <Button
+            </CreationSection>
+            <div className="creation-footer">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button
               type="submit"
               disabled={updateEnquiry.isPending}
               className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90"
             >
               {updateEnquiry.isPending ? 'Saving…' : 'Save'}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

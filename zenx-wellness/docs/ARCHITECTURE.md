@@ -93,3 +93,9 @@ beyond local disk — see `docs/PROGRESS.md` for the full current-status summary
 
 ### Durable report originals (2026-12-16)
 Report metadata remains in reports. New validated PDF/PNG/JPEG/WebP bytes are stored separately in report_files (MEDIUMBLOB, cascading report foreign key), within the metadata transaction. Lists never select binary content; authorized file requests read the original only after company/ownership checks. Legacy disk reads remain compatible. PDF previews use a locally bundled PDF.js worker and canvas pages, avoiding sandboxed native PDF plugins; no PDF scripting layer is enabled. Client builds now require Node >=22.13 for the patched PDF.js dependency.
+
+### Portal navigation loading (2026-12-17)
+The router and navigation links share lazy module loaders in routes/portalPageModules.js. Pointer/focus/touch intent loads the destination code only, without API data or authorization changes. cachedModuleLoader deduplicates pending/resolved imports and resets rejected promises. Prefetch is skipped for save-data and 2G connections. PortalLayout provides an inner Suspense boundary so page chunk loading does not replace the sidebar/header with the app-wide spinner.
+
+### Shared portal visual consistency (2026-12-17)
+main.jsx loads portal-theme.css last for consistent portal heading typography, card radii, controls and modal primitives across admin/dietitian/client roles. Layouts remain screen-specific. CreationSection and creation-footer are reused by remaining enquiry, appointment, availability, assignment and account-preferences forms. See docs/THEME.md for coverage and conventions.

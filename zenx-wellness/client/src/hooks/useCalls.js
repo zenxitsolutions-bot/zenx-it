@@ -19,7 +19,10 @@ export function useCreateCall() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createCallRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calls'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['calls'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
+    },
   });
 }
 
@@ -27,7 +30,10 @@ export function useUpdateCall() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ callId, ...payload }) => updateCallRequest(callId, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calls'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['calls'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
+    },
   });
 }
 

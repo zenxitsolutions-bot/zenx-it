@@ -1,11 +1,12 @@
 import { Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
-export function AdminTodayStrip({ today }) {
+export function AdminTodayStrip({ today, pastCallsHref }) {
   const items = [
     { label: 'New Enquiries', value: today.newEnquiriesToday },
     { label: 'Follow-ups', value: today.followupsToday },
-    { label: 'Overdue', value: today.overdueFollowups, warn: today.overdueFollowups > 0 },
+    { label: 'Overdue calls', value: today.overdueFollowups, warn: today.overdueFollowups > 0 },
     { label: 'Calls Scheduled', value: today.callsScheduledToday },
   ];
 
@@ -24,6 +25,7 @@ export function AdminTodayStrip({ today }) {
           </div>
         ))}
       </div>
+      {today.overdueFollowups > 0 && <p className="admin-overdue-call-hint">Calls scheduled before today that are still marked Scheduled. Payment balances are shown in Payments.{pastCallsHref && <> <Link to={pastCallsHref}>Review past calls →</Link></>}</p>}
     </div>
   );
 }

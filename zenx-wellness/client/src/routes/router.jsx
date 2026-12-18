@@ -1,3 +1,4 @@
+import { portalPageModules } from './portalPageModules';
 import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { ServerErrorPage } from '@/pages/ServerErrorPage';
@@ -23,30 +24,30 @@ const NotFoundPage = lazyNamed(() => import('@/pages/NotFoundPage'), 'NotFoundPa
 const UnauthorizedPage = lazyNamed(() => import('@/pages/UnauthorizedPage'), 'UnauthorizedPage');
 
 const PortalLayout = lazyNamed(() => import('@/layouts/PortalLayout'), 'PortalLayout');
-const OverviewPage = lazyNamed(() => import('@/pages/app/OverviewPage'), 'OverviewPage');
-const MealsPage = lazyNamed(() => import('@/pages/app/MealsPage'), 'MealsPage');
-const PaymentsPage = lazyNamed(() => import('@/pages/app/PaymentsPage'), 'PaymentsPage');
-const ReferralsPage = lazyNamed(() => import('@/pages/app/ReferralsPage'), 'ReferralsPage');
-const ProgressPage = lazyNamed(() => import('@/pages/app/ProgressPage'), 'ProgressPage');
-const CallsPage = lazyNamed(() => import('@/pages/app/CallsPage'), 'CallsPage');
-const MessagesPage = lazyNamed(() => import('@/pages/app/MessagesPage'), 'MessagesPage');
-const ReportsPage = lazyNamed(() => import('@/pages/app/ReportsPage'), 'ReportsPage');
-const ClientsPage = lazyNamed(() => import('@/pages/app/ClientsPage'), 'ClientsPage');
-const ClientProfilePage = lazyNamed(() => import('@/pages/app/ClientProfilePage'), 'ClientProfilePage');
-const UsersPage = lazyNamed(() => import('@/pages/app/UsersPage'), 'UsersPage');
-const DietitianProfilePage = lazyNamed(() => import('@/pages/app/DietitianProfilePage'), 'DietitianProfilePage');
-const PlanPage = lazyNamed(() => import('@/pages/app/PlanPage'), 'PlanPage');
-const SavedWeeklyPlansPage = lazyNamed(() => import('@/pages/app/SavedWeeklyPlansPage'), 'SavedWeeklyPlansPage');
-const PlansPage = lazyNamed(() => import('@/pages/app/PlansPage'), 'PlansPage');
-const ActivitiesPage = lazyNamed(() => import('@/pages/app/ActivitiesPage'), 'ActivitiesPage');
-const RecipesPage = lazyNamed(() => import('@/pages/app/RecipesPage'), 'RecipesPage');
-const RecipeDetailPage = lazyNamed(() => import('@/pages/app/RecipeDetailPage'), 'RecipeDetailPage');
-const EnquiriesPage = lazyNamed(() => import('@/pages/app/EnquiriesPage'), 'EnquiriesPage');
-const InsightsPage = lazyNamed(() => import('@/pages/app/InsightsPage'), 'InsightsPage');
-const EmailLogPage = lazyNamed(() => import('@/pages/app/EmailLogPage'), 'EmailLogPage');
-const OrganisationPage = lazyNamed(() => import('@/pages/app/OrganisationPage'), 'OrganisationPage');
-const SupportPage = lazyNamed(() => import('@/pages/app/SupportPage'), 'SupportPage');
-const PermissionsPage = lazyNamed(() => import('@/pages/app/PermissionsPage'), 'PermissionsPage');
+const OverviewPage = lazyNamed(portalPageModules.OverviewPage, 'OverviewPage');
+const MealsPage = lazyNamed(portalPageModules.MealsPage, 'MealsPage');
+const PaymentsPage = lazyNamed(portalPageModules.PaymentsPage, 'PaymentsPage');
+const ReferralsPage = lazyNamed(portalPageModules.ReferralsPage, 'ReferralsPage');
+const ProgressPage = lazyNamed(portalPageModules.ProgressPage, 'ProgressPage');
+const CallsPage = lazyNamed(portalPageModules.CallsPage, 'CallsPage');
+const MessagesPage = lazyNamed(portalPageModules.MessagesPage, 'MessagesPage');
+const ReportsPage = lazyNamed(portalPageModules.ReportsPage, 'ReportsPage');
+const ClientsPage = lazyNamed(portalPageModules.ClientsPage, 'ClientsPage');
+const ClientProfilePage = lazyNamed(portalPageModules.ClientProfilePage, 'ClientProfilePage');
+const UsersPage = lazyNamed(portalPageModules.UsersPage, 'UsersPage');
+const DietitianProfilePage = lazyNamed(portalPageModules.DietitianProfilePage, 'DietitianProfilePage');
+const PlanPage = lazyNamed(portalPageModules.PlanPage, 'PlanPage');
+const SavedWeeklyPlansPage = lazyNamed(portalPageModules.SavedWeeklyPlansPage, 'SavedWeeklyPlansPage');
+const PlansPage = lazyNamed(portalPageModules.PlansPage, 'PlansPage');
+const ActivitiesPage = lazyNamed(portalPageModules.ActivitiesPage, 'ActivitiesPage');
+const RecipesPage = lazyNamed(portalPageModules.RecipesPage, 'RecipesPage');
+const RecipeDetailPage = lazyNamed(portalPageModules.RecipeDetailPage, 'RecipeDetailPage');
+const EnquiriesPage = lazyNamed(portalPageModules.EnquiriesPage, 'EnquiriesPage');
+const InsightsPage = lazyNamed(portalPageModules.InsightsPage, 'InsightsPage');
+const EmailLogPage = lazyNamed(portalPageModules.EmailLogPage, 'EmailLogPage');
+const OrganisationPage = lazyNamed(portalPageModules.OrganisationPage, 'OrganisationPage');
+const SupportPage = lazyNamed(portalPageModules.SupportPage, 'SupportPage');
+const PermissionsPage = lazyNamed(portalPageModules.PermissionsPage, 'PermissionsPage');
 
 // Wraps a single /app/<path> route in the RoleRoute guard for the roles that route belongs to
 // (sourced from ROUTE_ROLES, which is derived from the nav config — never hand-duplicated).

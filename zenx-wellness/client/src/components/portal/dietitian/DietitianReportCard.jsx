@@ -10,10 +10,12 @@ import { formatDate } from '@/lib/format';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission } from '@/lib/permissions';
 
-export function DietitianReportCard({ report }) {
+export function DietitianReportCard({ report, draft, onDraftChange }) {
   const { user } = useAuth();
   const canReview = hasPermission(user, 'reports.review');
-  const [message, setMessage] = useState('');
+  const [localMessage, setLocalMessage] = useState('');
+  const message = draft ?? localMessage;
+  const setMessage = onDraftChange ?? setLocalMessage;
   const [viewerOpen, setViewerOpen] = useState(false);
   const addFeedback = useAddReportFeedback();
 
@@ -97,6 +99,7 @@ export function DietitianReportCard({ report }) {
 
       <Button type="button" variant="outline" className="record-open-button" onClick={() => setViewerOpen(true)}><FileText size={16} aria-hidden="true" />Open document</Button>
 
+      {report.feedback.length === 0 && <div className="report-feedback-empty"><MessageCircle size={17} aria-hidden="true" /><div><strong>No feedback yet</strong><p>Review the document, then add feedback for the client.</p></div></div>}
       {report.feedback.length > 0 && (
         <div className="mt-4 grid gap-2 border-t border-line pt-4">
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">

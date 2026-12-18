@@ -1,3 +1,4 @@
+import { CreationSection } from './CreationSection';
 import { useEffect, useState } from 'react';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { toast } from 'sonner';
@@ -77,7 +78,7 @@ export function PreferencesDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={isClient || isDietitian ? 'max-h-[90dvh] overflow-y-auto sm:max-w-md' : 'sm:max-w-sm'}>
+      <DialogContent className={`creation-dialog preferences-theme-dialog ${!isClient && !isDietitian ? 'compact-creation-dialog' : ''}`}>
         <DialogHeader>
           <DialogTitle>My account</DialogTitle>
           <DialogDescription>
@@ -89,6 +90,8 @@ export function PreferencesDialog({ open, onOpenChange }) {
           </DialogDescription>
         </DialogHeader>
 
+        <div className={`creation-form ${!isClient && !isDietitian ? 'creation-single-column' : ''}`}>
+        {(isClient || isDietitian) && <CreationSection number="01" title="Profile & contact" description="The details your care team uses to recognise and contact you.">
         {isDietitian && (
           <div className="grid gap-4">
             <ProfilePhotoSettings />
@@ -169,6 +172,8 @@ export function PreferencesDialog({ open, onOpenChange }) {
           </div>
         )}
 
+        </CreationSection>}
+        <CreationSection number={isClient || isDietitian ? "02" : "01"} title="Display preferences" description="Choose your timezone and preferred date and time formats.">
         <PreferencesFields
           isDietitian={isDietitian}
           timezone={values.timezone}
@@ -181,7 +186,9 @@ export function PreferencesDialog({ open, onOpenChange }) {
           onTimeFormatChange={(timeFormat) => setValues((v) => ({ ...v, timeFormat }))}
         />
 
-        <DialogFooter>
+        </CreationSection>
+        <DialogFooter className="creation-footer">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             type="button"
             onClick={save}
@@ -191,6 +198,7 @@ export function PreferencesDialog({ open, onOpenChange }) {
             {updatePreferences.isPending ? 'Saving…' : 'Save'}
           </Button>
         </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

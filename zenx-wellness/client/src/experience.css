@@ -989,3 +989,65 @@ input, select, textarea, button { -webkit-tap-highlight-color: transparent; }
  .profile-onboarding-main h3 { font-size:20px; }
  .profile-onboarding-guide { border-left:0; border-top:1px solid var(--color-line,#e1ece8); padding:20px 18px; }
 }
+
+/* Separate staff Report reviews page: document library and selected review. */
+.report-client-context { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; padding:18px 22px; margin-bottom:22px; border:1px solid var(--color-line,#e1ece8); border-radius:18px; background:var(--color-card,#fff); }
+.report-client-context > div:first-child { display:flex; align-items:center; gap:12px; }
+.report-client-context h2 { font-size:16px; font-weight:650; }
+.report-client-context p { margin-top:3px; font-size:12px; color:var(--color-muted-foreground,#607574); }
+.report-client-context > div:last-child { min-width:240px; }
+.report-client-context label { display:block; margin-bottom:6px; font-size:11px; font-weight:600; color:var(--color-muted-foreground,#607574); }
+.report-library-icon { display:grid; place-items:center; flex-shrink:0; width:40px; height:40px; border-radius:12px; background:var(--color-mist,#f6faf8); color:var(--color-brand-strong,#075f55); }
+.client-reports-workspace { display:grid; grid-template-columns:minmax(280px,.8fr) minmax(0,1.6fr); align-items:start; gap:24px; }
+.client-report-library { min-width:0; border:1px solid var(--color-line,#e1ece8); border-radius:18px; background:var(--color-card,#fff); overflow:hidden; }
+.client-report-library > header { display:flex; align-items:center; gap:12px; padding:20px; }
+.client-report-library h2,.report-review-heading h2 { font-size:16px; font-weight:650; }
+.client-report-library header p,.report-review-heading p { margin-top:5px; font-size:12px; line-height:1.6; color:var(--color-muted-foreground,#607574); }
+.client-report-filters { display:flex; gap:5px; padding:0 14px 16px; border-bottom:1px solid var(--color-line,#e1ece8); }
+.client-report-filters button { display:flex; justify-content:center; align-items:center; flex:1; gap:6px; padding:8px 5px; font-size:11px; font-weight:600; border:1px solid transparent; border-radius:9px; color:var(--color-muted-foreground,#607574); }
+.client-report-filters button span { font-size:10px; opacity:.8; }
+.client-report-filters button[aria-pressed="true"] { background:var(--color-sage,#ddf4e9); color:var(--color-brand-strong,#075f55); border-color:var(--color-line,#e1ece8); }
+.client-report-options { display:grid; gap:7px; padding:12px; max-height:65dvh; overflow:auto; }
+.client-report-options > button { display:flex; align-items:center; gap:10px; text-align:left; padding:14px 11px; border:1px solid var(--color-line,#e1ece8); border-radius:12px; background:var(--color-card,#fff); }
+.client-report-options > button[aria-pressed="true"] { background:var(--color-mist,#f6faf8); border-color:var(--color-brand,#087f6b); box-shadow:inset 3px 0 var(--color-brand,#087f6b); }
+.client-report-options > button:focus-visible,.client-report-filters button:focus-visible { outline:2px solid var(--color-brand,#087f6b); outline-offset:2px; }
+.report-file-icon { display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0; color:var(--color-brand-strong,#075f55); }
+.report-file-icon small { font-size:8px; letter-spacing:.07em; }
+.report-option-copy { display:grid; gap:6px; min-width:0; flex:1; }
+.report-option-copy strong { font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+.report-option-copy > span { font-size:10px; color:var(--color-muted-foreground,#607574); }
+.report-option-copy .report-option-status { color:#91610d; font-weight:600; }
+.report-option-copy .report-option-status.is-reviewed { color:var(--color-brand-strong,#075f55); }
+.report-library-empty { padding:18px; font-size:12px; line-height:1.6; color:var(--color-muted-foreground,#607574); }
+.client-report-review { min-width:0; }
+.report-review-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:3px 2px 16px; }
+.report-review-heading > svg { flex-shrink:0; color:var(--color-brand-strong,#075f55); }
+.client-report-review .record-review-card { padding:22px; border-radius:18px; box-shadow:none; }
+.client-report-review .record-review-card-heading { flex-wrap:wrap; }
+.client-report-review .record-review-card-heading > div:last-child { flex-direction:row; align-items:center; flex-wrap:wrap; }
+.client-report-review .record-review-card form { flex-direction:column; align-items:stretch; }
+.client-report-review .record-review-card form textarea { min-height:110px; font-size:14px; }
+.client-report-review .record-review-card form button { align-self:flex-end; min-width:105px; }
+.report-feedback-empty { display:flex; gap:10px; padding:18px 0 4px; color:var(--color-muted-foreground,#607574); }
+.report-feedback-empty > svg { flex-shrink:0; margin-top:2px; }
+.report-feedback-empty strong { font-size:12px; font-weight:600; }
+.report-feedback-empty p { margin-top:4px; font-size:12px; }
+@media(max-width:850px) {
+ .client-reports-workspace { grid-template-columns:minmax(0,1fr); gap:20px; }
+ .client-report-options { max-height:300px; }
+ .report-client-context { padding:16px; }
+ .report-client-context > div:last-child { width:100%; min-width:0; }
+ .client-report-review .record-review-card { padding:16px; }
+}
+
+/* Editing accounts uses the same sections and actions as account creation. */
+.creation-dialog.contact-edit-dialog[data-slot="dialog-content"] { max-width:880px; }
+.contact-edit-dialog .creation-section { height:100%; }
+.contact-edit-dialog .creation-section-fields > :last-child textarea { min-height:140px; }
+.user-edit-preferences .creation-section-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.creation-dialog.user-edit-dialog.staff-account-edit[data-slot="dialog-content"] { max-width:620px; }
+.staff-account-edit .creation-form { grid-template-columns:minmax(0,1fr); }
+@media(max-width:700px) { .user-edit-preferences .creation-section-fields { grid-template-columns:minmax(0,1fr); } }
+
+.admin-today-strip .admin-overdue-call-hint { margin-top:16px; padding-top:12px; border-top:1px solid var(--color-line); font-size:12px; line-height:1.7; color:var(--color-muted-foreground); }
+.admin-today-strip .admin-overdue-call-hint a { color:var(--color-brand-strong); font-weight:600; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
