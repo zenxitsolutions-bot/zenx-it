@@ -14,13 +14,14 @@ import { saveAutomation } from '../services/billingService.js';
 import { withAccountAccessTransaction } from '../models/AccessControl.js';
 import { ApiError } from '../utils/ApiError.js';
 import { z } from 'zod';
+import { dateRangeQuerySchema } from '../schemas/dateRange.schema.js';
 
 export const billingRouter = Router();
 billingRouter.use(authenticate, blockIfMustChangePassword);
-billingRouter.get('/overview', asyncHandler(async (req, res) => {
+billingRouter.get('/overview', validate(dateRangeQuerySchema, 'query'), asyncHandler(async (req, res) => {
   if (!['admin', 'dietitian'].includes(req.user.role)) throw ApiError.forbidden();
   assertPermission(req, 'payments.view');
-  res.json(await billingOverview(req.user));
+  res.json(await billingOverview(req.user, req.query));
 }));
 billingRouter.get('/me', asyncHandler(async (req, res) => {
   if (req.user.role !== 'client') throw ApiError.forbidden();

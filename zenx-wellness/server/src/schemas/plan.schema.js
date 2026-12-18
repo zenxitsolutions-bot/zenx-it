@@ -128,3 +128,5 @@ export const updateMealStatusSchema = z
   .refine((data) => data.completed !== undefined || data.swapRequested !== undefined, {
     message: 'Provide completed or swapRequested',
   });
+
+export { mealSlot as planMealSlotSchema, recipeOverride as planRecipeOverrideSchema };

@@ -1,6 +1,6 @@
 // Read-model helpers for the client portal screens (Overview/Meals/Progress/Calls) — kept out of
 // components per CLAUDE.md §3 ("no business logic in components").
-import { addCalendarDays, dateForMealDay, planRangeDates, planWeekDays, toCalendarDate, toLocalCalendarDate, weekdayNameFromYmd } from './calendarDate';
+import { addCalendarDays, dateForMealDay, planRangeDates, planWeekDays, toCalendarDate, toLocalCalendarDate, weekdayNameFromYmd } from './calendarDate.js';
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -8,7 +8,7 @@ export function getTodayName() {
   return new Date().toLocaleDateString('en-US', { weekday: 'long' });
 }
 
-export { planWeekDays, weekdayNameFromYmd } from './calendarDate';
+export { planWeekDays, weekdayNameFromYmd } from './calendarDate.js';
 
 // Stored meal.day is a positional slot (Monday = day 0 of THIS plan). Map it to the civil
 // weekday that slot falls on so a Wednesday-start week keys meals as Wed…Tue.

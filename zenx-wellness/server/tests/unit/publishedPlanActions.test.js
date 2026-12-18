@@ -16,6 +16,7 @@ test('published diet plans can only be edited or deleted by their owner or compa
     ['dietitian', { id: 'dietitian', role: 'dietitian', company_id: 'company-a', timezone: 'Asia/Kolkata' }],
     ['other-dietitian', { id: 'other-dietitian', role: 'dietitian', company_id: 'company-a' }],
     ['client', { id: 'client', role: 'client', company_id: 'company-a', timezone: 'America/Chicago' }],
+    ['another-client', { id: 'another-client', role: 'client', company_id: 'company-a' }],
     ['admin', { id: 'admin', role: 'admin', company_id: 'company-a' }],
     ['foreign-admin', { id: 'foreign-admin', role: 'admin', company_id: 'company-b' }],
     ['foreign-dietitian', { id: 'foreign-dietitian', role: 'dietitian', company_id: 'company-b' }],
@@ -41,9 +42,20 @@ test('published diet plans can only be edited or deleted by their owner or compa
     }]);
   }
   for (const id of ['edit-owner', 'edit-admin', 'delete-owner', 'delete-admin', 'protected']) seedPlan(id);
+  seedPlan('move-client');seedPlan('move-pending');meals.get('move-pending')[0].swap_requested=true;
   seedPlan('foreign-plan', 'foreign-dietitian');
 
   async function query(sql, params) {
+    if (sql === 'SELECT id FROM users WHERE id=? FOR UPDATE') return [[{ id: params[0] }]];
+    if (sql.startsWith('SELECT client_id,') && sql.includes('FOR UPDATE')) {
+      const plan = plans.get(params[0]);
+      return [plan ? [{ client_id: plan.client_id, published: plan.published, week: plan.week, week_end: plan.week_end }] : []];
+    }
+    if (sql === 'SELECT published FROM plans WHERE id = ? FOR UPDATE') {
+      const plan = plans.get(params[0]);
+      return [plan ? [{ published: plan.published }] : []];
+    }
+    if (sql.startsWith('SELECT id FROM wellness_activity_assignments')) return [[]];
     if (sql.includes('FROM auth_sessions')) return [[{ id: params[0] }]];
     if (sql.includes('FROM users u') && sql.includes('WHERE u.id = ?')) {
       userReads.push(params[0]);
@@ -56,6 +68,7 @@ test('published diet plans can only be edited or deleted by their owner or compa
     if (sql.includes('FROM plan_meals pm') && sql.includes('WHERE pm.plan_id IN')) {
       return [params.flatMap((id) => meals.get(id) ?? [])];
     }
+    if (sql.startsWith('SELECT pm.*,r.title AS recipe_title')) return [meals.get(params[0]) ?? []];
     if (sql === 'SELECT day, time, completed, swap_requested FROM plan_meals WHERE plan_id = ? ORDER BY idx FOR UPDATE') {
       stateChecks.push(params[0]);
       assert.equal(transactions.at(-1), 'begin', 'snapshot check must run inside the write transaction');
@@ -75,11 +88,11 @@ test('published diet plans can only be edited or deleted by their owner or compa
     }
     if (sql.startsWith('INSERT INTO plan_meals ')) {
       writes.push({ sql, params });
-      for (let index = 0; index < params.length; index += 12) {
+      for (let index = 0; index < params.length; index += 13) {
         const [plan_id, idx, day, time, meal_type, recipe_id, custom_title, completed,
-          swap_requested, notes, meal_servings, recipe_override] = params.slice(index, index + 12);
+          swap_requested, swap_resolved_at, notes, meal_servings, recipe_override] = params.slice(index, index + 13);
         meals.get(plan_id).push({ plan_id, idx, day, time, meal_type, recipe_id, custom_title,
-          completed, swap_requested, notes, meal_servings, recipe_override });
+          completed, swap_requested, swap_resolved_at, notes, meal_servings, recipe_override });
       }
       return [{}];
     }
@@ -120,7 +133,7 @@ test('published diet plans can only be edited or deleted by their owner or compa
   }
 
   try {
-    await t.test('owner edits the same published plan without shifting dates, meal times or completion', async () => {
+    await t.test('owner edits the same published plan without shifting dates or meal times and resets changed-food completion', async () => {
       const response = await request('dietitian', 'edit-owner', 'PATCH', {
         title: 'Updated weekly plan', published: true, week: '2026-09-21', weekEnd: '2026-09-27',
         meals: [{ day: 'Monday', time: '08:00 AM', mealType: 'Breakfast', customTitle: 'Oats with banana', completed: true, servings: 1 }],
@@ -136,7 +149,7 @@ test('published diet plans can only be edited or deleted by their owner or compa
       assert.equal(plan.meals[0].day, 'Monday');
       assert.equal(plan.meals[0].time, '08:00 AM');
       assert.equal(plan.meals[0].customTitle, 'Oats with banana');
-      assert.equal(plan.meals[0].completed, true);
+      assert.equal(plan.meals[0].completed, false);
       assert.deepEqual(transactions, ['begin', 'commit', 'release']);
       assert.deepEqual(stateChecks, ['edit-owner']);
       assert.equal(userReads.includes('client'), false, 'saving an already-published plan must not look up the email recipient again');
@@ -150,6 +163,12 @@ test('published diet plans can only be edited or deleted by their owner or compa
       assert.equal(plan.title, 'Updated plan');
       assert.deepEqual(meals.get('edit-admin'), previousMeals);
       assert.deepEqual(stateChecks, ['edit-owner'], 'ordinary updates without a snapshot retain their existing behavior');
+    });
+    await t.test('metadata-only client reassignment never transfers completed state and cannot discard a pending swap',async()=>{
+      const moved=await request('admin','move-client','PATCH',{client:'another-client'});
+      assert.equal(moved.status,200);const plan=await moved.json();assert.equal(plan.client,'another-client');assert.equal(plan.meals[0].completed,false);assert.equal(plan.meals[0].swapResolvedAt,null);
+      const before=writes.length,blocked=await request('admin','move-pending','PATCH',{client:'another-client'});
+      assert.equal(blocked.status,409);assert.equal(writes.length,before);assert.equal(meals.get('move-pending')[0].swap_requested,true);assert.equal(plans.get('move-pending').client_id,'client');
     });
     await t.test('new client completion, swap requests, and changed slot identity reject stale saves atomically', async () => {
       const expectedMealState = [{ day: 'Monday', time: '08:00 AM', completed: true, swapRequested: false }];
@@ -244,36 +263,37 @@ test('deleting a plan cascades only to its meal rows, not to catalog recipes', a
   assert.match(schema, /FOREIGN KEY \(recipe_id\) REFERENCES recipes\(id\) ON DELETE SET NULL/);
 });
 
-test('client meal actions detect replacement races without rejecting unchanged flags', async (t) => {
-  let rowStillExists = false;
-  let resultRows = 0;
-  const rowId = 15;
-  const reads = [];
-  t.mock.method(pool, 'query', async (sql, params) => {
+test('client meal actions serialize with publication and reject a stale meal before applying client state', async (t) => {
+  let rowExists = true, revision = new Date('2026-09-21T12:00:00.000Z');
+  const rowId = 15, writes = [], reads = [];
+  async function query(sql, params) {
     reads.push(sql);
-    if (sql === 'SELECT id FROM plan_meals WHERE plan_id = ? ORDER BY idx') return [[{ id: rowId }]];
-    if (sql.startsWith('UPDATE plan_meals SET completed = ? WHERE id = ?')) {
-      assert.deepEqual(params, [true, rowId]);
-      return [{ affectedRows: resultRows }];
-    }
-    if (sql === 'SELECT id FROM plan_meals WHERE id = ? LIMIT 1') return [rowStillExists ? [{ id: rowId }] : []];
-    if (sql.includes('FROM plans p') && sql.includes('WHERE p.id = ?')) {
-      return [[{ id: 'plan', client_id: 'client', dietitian_id: 'dietitian', published: true, week: '2026-09-21', week_end: '2026-09-27' }]];
-    }
+    if (sql === 'SELECT client_id FROM plans WHERE id=?') return [[{ client_id: 'client' }]];
+    if (sql === 'SELECT id FROM users WHERE id=? FOR UPDATE') return [[{ id: 'client' }]];
+    if (sql === 'SELECT client_id,updated_at FROM plans WHERE id=? FOR UPDATE') return [[{ client_id: 'client', updated_at: revision }]];
+    if (sql === 'SELECT id FROM plan_meals WHERE plan_id = ? ORDER BY idx FOR UPDATE') return [rowExists ? [{ id: rowId }] : []];
+    if (sql.startsWith('UPDATE plan_meals SET ')) { writes.push({sql,params}); return [{ affectedRows: 0 }]; }
+    if (sql.startsWith('UPDATE plans SET updated_at=')) { writes.push({sql,params}); revision = new Date(revision.getTime()+1); return [{affectedRows:1}]; }
+    if (sql.includes('FROM plans p') && sql.includes('WHERE p.id = ?')) return [[{ id:'plan',client_id:'client',dietitian_id:'dietitian',published:true,week:'2026-09-21',week_end:'2026-09-27',updated_at:revision }]];
     if (sql.includes('FROM plan_meals pm')) return [[]];
     throw new Error(`Unexpected query: ${sql}`);
+  }
+  t.mock.method(pool,'query',query);
+  t.mock.method(pool,'getConnection',async()=>({query,async beginTransaction(){},async commit(){},async rollback(){},release(){}}));
+  await t.test('a publication after controller read rejects its obsolete revision before selecting or updating a meal',async()=>{
+    await assert.rejects(updatePlanMealByIndex('plan',0,{completed:true},{expectedRevision:new Date(revision.getTime()-1)}),error=>error.status===409);
+    assert.equal(writes.length,0);assert.equal(reads.some(sql=>sql.includes('FROM plan_meals')),false);
   });
-  await t.test('a row replaced between lookup and write returns conflict rather than false success', async () => {
-    await assert.rejects(updatePlanMealByIndex('plan', 0, { completed: true }), (error) => error.status === 409);
+  await t.test('an unchanged flag is accepted under locks and advances the content revision',async()=>{
+    const before=revision;
+    assert.equal((await updatePlanMealByIndex('plan',0,{completed:true},{expectedRevision:before})).id,'plan');
+    assert.deepEqual(writes[0].params,[true,rowId]);assert.ok(revision>before);assert.match(writes[1].sql,/UPDATE plans SET updated_at=/);
   });
-  await t.test('zero affected rows is harmless when the meal still exists with the same flag', async () => {
-    rowStillExists = true;
-    assert.equal((await updatePlanMealByIndex('plan', 0, { completed: true })).id, 'plan');
+  await t.test('a missing target returns null without reporting a successful write',async()=>{
+    rowExists=false;writes.length=0;assert.equal(await updatePlanMealByIndex('plan',0,{completed:true}),null);assert.equal(writes.length,0);
   });
-  await t.test('normal successful meal updates do not need an extra existence check', async () => {
-    resultRows = 1;
-    reads.length = 0;
-    assert.equal((await updatePlanMealByIndex('plan', 0, { completed: true })).id, 'plan');
-    assert.equal(reads.some((sql) => sql.includes('WHERE id = ? LIMIT 1')), false);
+  await t.test('a new swap request clears its previous resolved timestamp',async()=>{
+    rowExists=true;writes.length=0;await updatePlanMealByIndex('plan',0,{swapRequested:true});
+    assert.match(writes[0].sql,/swap_resolved_at = NULL/);assert.deepEqual(writes[0].params,[true,rowId]);
   });
 });

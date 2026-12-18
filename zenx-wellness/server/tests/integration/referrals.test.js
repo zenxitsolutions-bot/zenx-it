@@ -14,7 +14,7 @@ import { withAccountAccessTransaction } from '../../src/models/AccessControl.js'
 import { captureReferral } from '../../src/models/Referral.js';
 assertIntegrationTestsEnabled();
 const company = randomUUID(), otherCompany = randomUUID(), users = {};
-let server, base, code, referralId, friendId;
+let server, base, code, referralId, friendId, unassignedReward, foreignReward;
 async function user(key, role, companyId = company, assigned = null) {
   const id = randomUUID(), sid = randomUUID(), passwordHash = 'integration-only';
   await pool.query('INSERT INTO users (id,name,email,password_hash,role,company_id,assigned_dietitian_id) VALUES (?,?,?,?,?,?,?)',
@@ -25,6 +25,21 @@ async function user(key, role, companyId = company, assigned = null) {
 async function request(key, path, method = 'GET', body) {
   const response = await fetch(base + '/api' + path, { method, headers: { ...(key ? { Authorization: `Bearer ${users[key].token}` } : {}), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   return { status: response.status, data: await response.json() };
+}
+async function dietitianPermissions(permissions) {
+  await pool.query('UPDATE user_permissions SET permissions_json=? WHERE user_id=? AND company_id=?', [JSON.stringify(permissions), users.dietitian.id, company]);
+}
+async function rewardFixture(key, companyId) {
+  await user(`${key}Referrer`, 'client', companyId); await user(`${key}Friend`, 'client', companyId);
+  const referrer = users[`${key}Referrer`].id, friend = users[`${key}Friend`].id;
+  const enquiry = await createEnquiry({ companyId, name: `${key} enquiry`, email: `${friend}@referral.test`, phone: '+14155552673', goal: 'Scoped reward fixture' });
+  const referral = randomUUID(), payment = randomUUID(), credit = randomUUID();
+  await pool.query('INSERT INTO client_payments (id,client_id,amount_minor,method,paid_on,note,recorded_by) VALUES (?,?,?,?,?,?,?)',
+    [payment, friend, 10000, 'UPI', '2026-12-15', '', users.admin.id]);
+  await pool.query(`INSERT INTO client_referrals (id,company_id,referrer_id,enquiry_id,friend_id,friend_email,currency,referrer_minor,friend_minor,minimum_minor,approved_at,payment_id)
+    VALUES (?,?,?,?,?,?,'INR',20000,10000,10000,CURRENT_TIMESTAMP,?)`, [referral, companyId, referrer, enquiry.id, friend, `${friend}@referral.test`, payment]);
+  await pool.query('INSERT INTO referral_credits (id,company_id,referral_id,client_id,currency,amount_minor) VALUES (?,?,?,?,?,?)', [credit, companyId, referral, referrer, 'INR', 20000]);
+  return { referral, credit, referrer };
 }
 const settings = { enabled: true, currency: 'INR', referrerMinor: 20000, friendMinor: 10000, minimumMinor: 10000 };
 const config = { totalMinor: 50000, currency: 'INR', dueDate: null, timezone: 'Asia/Kolkata', paymentLink: '', staffNote: '', clientNote: '' };
@@ -94,14 +109,65 @@ test('tenant code mismatch, duplicate attribution, self referral and transaction
   }));
 });
 
+test('read-only dietitian referral grants expose only assigned-client data and the company programme', async () => {
+  await dietitianPermissions({});
+  assert.equal((await request('dietitian', '/referrals')).status, 403);
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', settings)).status, 403);
+  unassignedReward = await rewardFixture('unassigned', company); foreignReward = await rewardFixture('foreign', otherCompany);
+  await dietitianPermissions({ 'referrals.view': true, 'clients.view': true });
+  const view = await request('dietitian', '/referrals');
+  assert.equal(view.status, 200, JSON.stringify(view.data)); assert.deepEqual(view.data.settings, settings);
+  assert.deepEqual(view.data.referrals.map((entry) => entry.id), [referralId]);
+  assert.ok(view.data.credits.length > 0); assert.ok(view.data.balances.length > 0);
+  for (const entry of [...view.data.credits, ...view.data.balances]) assert.ok([friendId, users.client.id].includes(entry.clientId));
+  for (const excluded of [unassignedReward, foreignReward]) {
+    assert.equal(view.data.referrals.some((entry) => entry.id === excluded.referral), false);
+    assert.equal(view.data.credits.some((entry) => entry.id === excluded.credit), false);
+    assert.equal(view.data.balances.some((entry) => entry.clientId === excluded.referrer), false);
+  }
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', { ...settings, friendMinor: 1 })).status, 403);
+  await dietitianPermissions({ 'referrals.view': true, 'clients.view': false });
+  assert.equal((await request('dietitian', '/referrals')).status, 403, 'referrals.view cannot override a missing client-view dependency');
+});
+
+test('dietitian programme management needs all grants and cannot cross company or client ownership', async () => {
+  const foreignBefore = (await request('outsider', '/referrals')).data.settings;
+  await dietitianPermissions({ 'referrals.view': true, 'referrals.manage': true });
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', settings)).status, 403, 'payment-management dependency remains mandatory');
+  await dietitianPermissions({ 'clients.view': true, 'referrals.view': true, 'referrals.manage': true, 'payments.view': true, 'payments.manage': true });
+  const changed = { ...settings, referrerMinor: 25000, friendMinor: 15000 };
+  const saved = await request('dietitian', '/referrals/settings', 'PUT', changed);
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.deepEqual((await request('dietitian', '/referrals')).data.settings, changed);
+  assert.deepEqual((await request('admin', '/referrals')).data.settings, changed);
+  const [[stored]] = await pool.query('SELECT updated_by FROM referral_settings WHERE company_id=?', [company]); assert.equal(stored.updated_by, users.dietitian.id);
+  assert.deepEqual((await request('outsider', '/referrals')).data.settings, foreignBefore);
+  assert.equal((await request('dietitian', `/referrals/credits/${foreignReward.credit}/apply`, 'POST')).status, 404);
+  assert.equal((await request('dietitian', `/referrals/credits/${unassignedReward.credit}/apply`, 'POST')).status, 403);
+  const [[unused]] = await pool.query('SELECT used_minor FROM referral_credits WHERE id=?', [unassignedReward.credit]); assert.equal(Number(unused.used_minor), 0);
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', settings)).status, 200);
+});
+
+test('revoking referral grants blocks an existing dietitian session immediately', async () => {
+  const originalToken = users.dietitian.token;
+  assert.equal((await request('dietitian', '/referrals')).status, 200);
+  await dietitianPermissions({ 'referrals.view': false, 'referrals.manage': true, 'payments.view': true, 'payments.manage': true });
+  assert.equal((await request('dietitian', '/referrals')).status, 403);
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', { ...settings, referrerMinor: 1 })).status, 403);
+  assert.equal(users.dietitian.token, originalToken, 'revocation is checked without issuing a new token');
+  assert.deepEqual((await request('admin', '/referrals')).data.settings, settings);
+  assert.deepEqual((await request('outsider', '/referrals')).data.settings, settings);
+});
+
 test('dietitian grants scope reward data and adjustments to assigned clients', async () => {
   await pool.query('UPDATE user_permissions SET permissions_json=? WHERE user_id=? AND company_id=?', [
     JSON.stringify({ 'referrals.view': true, 'referrals.manage': true, 'payments.view': true, 'payments.manage': true }), users.dietitian.id, company]);
   const view = await request('dietitian', '/referrals'); assert.equal(view.status, 200); assert.equal(view.data.referrals.length, 1);
-  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', settings)).status, 403);
+  assert.equal((await request('dietitian', '/referrals/settings', 'PUT', settings)).status, 200);
   await pool.query('UPDATE users SET assigned_dietitian_id=NULL WHERE id IN (?,?)', [friendId, users.client.id]);
   assert.equal((await request('dietitian', `/referrals/credits/${view.data.credits[0].id}/apply`, 'POST')).status, 403);
-  assert.equal((await request('dietitian', '/referrals')).data.referrals.length, 0);
+  const cleared = await request('dietitian', '/referrals');
+  assert.equal(cleared.data.referrals.length, 0); assert.deepEqual(cleared.data.credits, []); assert.deepEqual(cleared.data.balances, []);
 });
 
 test('voiding the qualifying receipt holds unused rewards without rewriting applied discounts', async () => {

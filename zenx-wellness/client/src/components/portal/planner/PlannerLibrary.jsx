@@ -3,7 +3,7 @@ import { Dumbbell, Utensils, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PlannerLibraryItem } from './PlannerLibraryItem';
-export function PlannerLibrary({ recipes, activities, kind, onKindChange, selected, onSelect, canFood, canActivities, busy, loading, error, onRetry, canBrowseFood, canBrowseActivities }) {
+export function PlannerLibrary({ recipes, activities, kind, onKindChange, selected, onSelect, canFood, canActivities, busy, loading, error, onRetry, canBrowseFood, canBrowseActivities, foodOnly = false }) {
   const [search, setSearch] = useState(''); const [category, setCategory] = useState('All');
   useEffect(() => { setCategory('All'); setSearch(''); }, [kind]);
   const items = kind === 'food' ? recipes : activities;
@@ -13,7 +13,7 @@ export function PlannerLibrary({ recipes, activities, kind, onKindChange, select
   function changeKind(value) { onKindChange(value); setCategory('All'); }
   return <aside className="workspace-library h-fit rounded-card border border-line bg-card p-4 shadow-soft xl:sticky xl:top-24">
     <h2 className="mb-3 text-xl text-forest">Add to plan</h2>
-    <div className="mb-3 flex gap-2" role="group" aria-label="Planner library"><Button className="flex-1" size="sm" variant={kind === 'food' ? 'default' : 'outline'} disabled={!canBrowseFood} onClick={() => changeKind('food')}><Utensils className="size-3.5" />Food</Button><Button className="flex-1" size="sm" variant={kind === 'activity' ? 'default' : 'outline'} disabled={!canBrowseActivities} onClick={() => changeKind('activity')}><Dumbbell className="size-3.5" />Activities</Button></div>
+    <div className="mb-3 flex gap-2" role="group" aria-label="Planner library"><Button className="flex-1" size="sm" variant={kind === 'food' ? 'default' : 'outline'} disabled={!canBrowseFood} onClick={() => changeKind('food')}><Utensils className="size-3.5" />Food</Button>{!foodOnly && <Button className="flex-1" size="sm" variant={kind === 'activity' ? 'default' : 'outline'} disabled={!canBrowseActivities} onClick={() => changeKind('activity')}><Dumbbell className="size-3.5" />Activities</Button>}</div>
     <label className="relative mb-3 block"><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Search planner library" className="pl-9" placeholder={kind === 'food' ? 'Search food...' : 'Search activities...'} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
     <select aria-label="Library category" value={category} onChange={(e) => setCategory(e.target.value)} className="mb-3 h-10 w-full rounded-lg border border-line bg-cream px-3 text-sm"><option value="All">All categories</option>{categories.map((value) => <option key={value}>{value}</option>)}</select>
     <div className="grid max-h-[480px] gap-2 overflow-y-auto pr-1">

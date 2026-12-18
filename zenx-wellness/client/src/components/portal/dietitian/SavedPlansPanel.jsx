@@ -1,44 +1,13 @@
-import { cn } from '@/lib/utils';
+﻿import { FolderHeart } from 'lucide-react';
+import { SavedPlanCard } from './SavedPlanCard';
 
-export function SavedPlansPanel({ plans, clients, activePlanId, onSelectTitle }) {
-  if (!plans?.length) {
-    return (
-      <section className="rounded-card bg-white p-5 shadow-soft">
-        <h2 className="text-xl text-forest">Saved weekly plans</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Plans you save here keep their title.</p>
-        <p className="mt-4 text-sm text-dim">No saved weekly plans yet — publish a week and choose to save it for reuse.</p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="rounded-card bg-white p-5 shadow-soft">
-      <h2 className="text-xl text-forest">Saved weekly plans</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Saved weeks you can reuse for any client.</p>
-      <ul className="mt-4 grid gap-2">
-        {plans.map((plan) => {
-          const clientName = clients.find((c) => c._id === plan.client)?.name;
-          return (
-            <li key={plan._id}>
-              <button
-                type="button"
-                onClick={() => onSelectTitle(plan)}
-                className={cn(
-                  'w-full rounded-xl border px-3.5 py-3 text-left transition hover:border-coral/40 hover:bg-cream/70',
-                  plan._id === activePlanId ? 'border-coral/50 bg-cream' : 'border-line bg-white'
-                )}
-              >
-                <strong className="block text-sm text-forest underline-offset-2 hover:underline">{plan.title}</strong>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  Reusable for any client
-                  {clientName ? ` · originally ${clientName}` : ''}
-                  {` · ${plan.meals?.length ?? 0} meal${plan.meals?.length === 1 ? '' : 's'}`}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+export function SavedPlansPanel({ plans, clients, activePlanId, selectedClientId, onSelectClient, onEditPlan, busy }) {
+  if (!plans?.length) return <section className="rounded-card border border-dashed border-line bg-card p-10 text-center">
+    <FolderHeart aria-hidden="true" className="mx-auto mb-3 size-8 text-brand" />
+    <h3 className="font-semibold text-forest">Start your saved-plan library</h3>
+    <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Build a diet in Planner, publish it and choose Save for reuse. Its saved copy can be edited here and assigned to clients.</p>
+  </section>;
+  return <section aria-label="Saved weekly plans" className="grid gap-4 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
+    {plans.map((plan) => <SavedPlanCard key={plan._id} plan={plan} clients={clients} active={activePlanId === plan._id} selectedClientId={selectedClientId} onSelectClient={onSelectClient} onEdit={onEditPlan} busy={busy} />)}
+  </section>;
 }

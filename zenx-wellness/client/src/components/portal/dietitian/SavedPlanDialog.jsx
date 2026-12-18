@@ -6,13 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { listPlansRequest } from '@/api/plans.api';
-import { useCreatePlan, useDeletePlan, useUpdatePlan } from '@/hooks/usePlans';
+import { useClientPlans, useCreatePlan, useDeletePlan, useUpdatePlan } from '@/hooks/usePlans';
+import { ClientMembershipSummary } from './ClientMembershipSummary';
 import { endDateFromTemplate, remapMealDay, toApiMeal, toLocalMeal } from '@/lib/planBuilder';
 import { addCalendarDays, formatCalendarDate, MAX_PLAN_DAYS } from '@/lib/calendarDate';
 import { hasPermission } from '@/lib/permissions';
 
 function mealsForCopy(meals) {
-  return (meals ?? []).map((meal) => toApiMeal(toLocalMeal({ ...meal, completed: false, swapRequested: false })));
+  return (meals ?? []).map((meal) => toApiMeal(toLocalMeal({ ...meal, completed: false, swapRequested: false, swapResolvedAt: null })));
 }
 
 // Apply a saved week onto any client you manage. The original reusable plan stays in the library.
@@ -27,6 +28,10 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
   const [week, setWeek] = useState('');
   const [weekEnd, setWeekEnd] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [replaceConfirmed, setReplaceConfirmed] = useState(false);
+  const clientPlans = useClientPlans(open && clientId ? clientId : null);
+  const currentPlan = (clientPlans.data ?? []).find((item) => item.week === week);
+  useEffect(() => { setReplaceConfirmed(false); }, [clientId, week, weekEnd, currentPlan?._id]);
 
   useEffect(() => {
     if (!open || !plan) return;
@@ -40,6 +45,8 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
   if (!plan) return null;
 
   const trimmedTitle = title.trim();
+  const ownsPlan = isAdmin || (plan.dietitian?._id ?? plan.dietitian) === user._id;
+  const canDelete = ownsPlan && hasPermission(user, 'diet_plans.delete') && (!plan.published || hasPermission(user, 'diet_plans.publish'));
   const busy = updatePlan.isPending || createPlan.isPending || deletePlan.isPending;
   const clientName = clients.find((c) => c._id === plan.client)?.name;
 
@@ -65,6 +72,12 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
     try {
       const existing = await listPlansRequest({ client: clientId, week });
       const current = existing?.[0];
+      if (current && (!replaceConfirmed || current._id !== currentPlan?._id)) {
+        await clientPlans.refetch();
+        setReplaceConfirmed(false);
+        toast.info('Review the existing plan below and confirm replacement, or choose new dates.');
+        return;
+      }
       if (current?.published && !hasPermission(user, 'diet_plans.publish')) {
         toast.error('Publishing permission is needed to replace an already published plan. Choose another week.');
         return;
@@ -76,6 +89,7 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
           meals,
           week,
           weekEnd,
+          expectedMealState: current.meals.map(({day,time,completed,swapRequested}) => ({day,time,completed:!!completed,swapRequested:!!swapRequested})),
         });
         toast.success('Saved week applied to this client.');
         onApplied?.({ clientId, week, weekEnd, planId: current._id });
@@ -98,7 +112,7 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
   }
 
   async function handleDelete() {
-    if (!hasPermission(user, 'diet_plans.delete') || (plan.published && !hasPermission(user, 'diet_plans.publish'))) return;
+    if (!canDelete) return;
     try {
       await deletePlan.mutateAsync(plan._id);
       toast.success('Plan deleted.');
@@ -111,7 +125,7 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Reuse this weekly plan</DialogTitle>
           <DialogDescription>
@@ -141,6 +155,7 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
               </SelectContent>
             </Select>
           </label>
+          <ClientMembershipSummary client={clients.find((client) => client._id === clientId)} />
           <label className="block text-xs font-bold text-muted-foreground">
             Start date
             <Input
@@ -166,16 +181,17 @@ export function SavedPlanDialog({ open, onOpenChange, plan, clients, onApplied, 
             />
           </label>
 
+          {currentPlan && <label className="flex items-start gap-2 rounded-xl border border-line bg-sage/30 p-3 text-sm"><input type="checkbox" className="mt-1 size-4 shrink-0" checked={replaceConfirmed} onChange={(event) => setReplaceConfirmed(event.target.checked)} /><span>Replace <strong>{currentPlan.title}</strong> for this client. Unchanged meals keep completion ticks and pending swap requests. Requested meal replacements are resolved when published.</span></label>}
           {hasPermission(user, 'diet_plans.edit') && <Button
             type="button"
-            disabled={busy}
+            disabled={busy || !clientId || !week || !weekEnd || clientPlans.isLoading || clientPlans.isError || (currentPlan && !replaceConfirmed)}
             onClick={handleReuse}
             className="rounded-full bg-coral text-white hover:bg-coral/90"
           >
             {busy ? 'Applying…' : 'Reuse for this client'}
           </Button>}
 
-          {hasPermission(user, 'diet_plans.delete') && (!plan.published || hasPermission(user, 'diet_plans.publish')) && (confirmingDelete ? (
+          {canDelete && (confirmingDelete ? (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-forest">Delete this weekly plan?</span>
               <button type="button" onClick={handleDelete} className="font-semibold text-destructive hover:underline">

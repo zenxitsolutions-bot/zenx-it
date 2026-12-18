@@ -25,6 +25,10 @@ import { ApiError } from '../utils/ApiError.js';
 import { toClientShape } from '../utils/serialize.js';
 import { env } from '../config/env.js';
 import { todayCalendarDate } from '../utils/calendarDate.js';
+import { hasPermission } from '../../../shared/permissions.js';
+import { membershipEnrollment } from '../lib/membershipEnrollment.js';
+import { createBillingSetup } from '../services/billingService.js';
+import { convertedClientSchema } from '../schemas/enquiry.schema.js';
 
 // Duplicated from client/src/lib/enquiryStatus.js's STATUS_LABEL — this monorepo has no package
 // shared between client/ and server/ (see similar duplication comments elsewhere, e.g.
@@ -43,12 +47,15 @@ const STATUS_NOTE_LABEL = {
 // user.controller.js#createUser already uses (hash the temp password, force a change on first
 // login). Must run inside the caller's transaction (conn) so account creation and everything that
 // gets carried over onto it either all commit together or none do.
-async function createConvertedAccount(enquiry, { planId, planDuration, password, assignedDietitian, dietPreference, allergies }, conn) {
-  if (!password || !planId || !planDuration) {
-    throw ApiError.badRequest('password, planId, and planDuration are required to create the client account');
+async function createConvertedAccount(enquiry, { client = {}, planId, planDuration, password, assignedDietitian, dietPreference, allergies }, conn) {
+  if (!password) {
+    throw ApiError.badRequest('A temporary password is required to create the client account');
   }
-  if (await findUserByEmail(enquiry.email)) {
-    throw ApiError.conflict('A user with this email is already registered');
+  const selected = convertedClientSchema.safeParse({ name: enquiry.name, email: enquiry.email, phone: enquiry.phone ?? '', ...client });
+  if (!selected.success) throw ApiError.badRequest('Review the client contact details before converting', { issues: selected.error.issues });
+  const details = selected.data;
+  if (await findUserByEmail(details.email, conn)) {
+    throw new ApiError(409, 'A user with this email is already registered', { code: 'CLIENT_EMAIL_EXISTS', field: 'email' });
   }
 
   if (assignedDietitian) {
@@ -65,9 +72,11 @@ async function createConvertedAccount(enquiry, { planId, planDuration, password,
 
   return createUserRecord(
     {
-      name: enquiry.name,
-      email: enquiry.email,
-      phone: enquiry.phone,
+      name: details.name,
+      email: details.email,
+      phone: details.phone || null,
+      address: details.address || null,
+      timezone: details.timezone,
       passwordHash: await hashPassword(password),
       role: 'client',
       programPlan: planId,
@@ -81,7 +90,14 @@ async function createConvertedAccount(enquiry, { planId, planDuration, password,
       companySlug: company?.slug ?? null,
     },
     conn
-  );
+  ).catch((error) => {
+    // A concurrent account can win the email check above. Keep that a conflict,
+    // without turning unrelated SQL failures into misleading duplicate messages.
+    if (error.code === 'ER_DUP_ENTRY' && String(error.message).includes('uq_users_email')) {
+      throw new ApiError(409, 'A user with this email is already registered', { code: 'CLIENT_EMAIL_EXISTS', field: 'email' });
+    }
+    throw error;
+  });
 }
 
 // Which company a public enquiry belongs to. The slug comes from the funnel's own URL
@@ -127,6 +143,8 @@ export const createEnquiry = asyncHandler(async (req, res) => {
 export const listEnquiries = asyncHandler(async (req, res) => {
   const filter = { companyId: req.user.companyId };
   if (req.query.status) filter.status = req.query.status;
+  if (req.query.from) filter.from = req.query.from;
+  if (req.query.to) filter.to = req.query.to;
 
   const page = req.query.page ?? 1;
   const limit = req.query.limit ?? 20;
@@ -203,8 +221,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
     assertPermission(req, 'clients.create');
     if (req.body.planId) assertPermission(req, 'program_plans.view');
     if (existing.convertedUserId) assertPermission(req, 'clients.edit');
-    const { planId, planDuration, password, assignedDietitian, dietPreference, allergies } = req.body;
-    const alreadyConverted = Boolean(existing.convertedUserId);
+    const { client, planId, planDuration, password, assignedDietitian, dietPreference, allergies } = req.body;
     // Captured from inside the transaction, but only ever notified about after it commits (below)
     // — never from inside the transaction body itself, so a conversion that ends up rolling back
     // (e.g. the note-copying loop throws) can never have already queued a welcome email for an
@@ -216,14 +233,28 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
     // itself either all happen together or (on any failure) none do — no partial "account exists
     // but its history didn't carry over" state to ever get stuck in or need to detect on retry.
     const enquiry = await withTransaction(async (conn) => {
+      // withTransaction may retry after a deadlock; never notify a rolled-back attempt.
+      newUser = null;
+      let programPlan = null;
       if (planId) {
-        const programPlan = await findProgramPlanById(planId, conn);
+        programPlan = await findProgramPlanById(planId, conn);
         if (!programPlan || programPlan.companyId !== req.user.companyId) throw ApiError.badRequest('Invalid program package');
       }
-      let convertedUserId = existing.convertedUserId;
+      // Editable email means duplicate-email protection no longer serializes two
+      // conversions of one lead. Decide new/reactivation only under this row lock.
+      const current = await findEnquiryById(existing.id, conn, { forUpdate: true });
+      assertOwnEnquiry(req, current);
+      let convertedUserId = current.convertedUserId;
+      if (convertedUserId) assertPermission(req, 'clients.edit');
+      if (convertedUserId && (!existing.convertedUserId || client !== undefined)) {
+        throw new ApiError(409, 'This enquiry is already converted. Open the existing client to make changes.', { code: 'ENQUIRY_ALREADY_CONVERTED' });
+      }
 
-      if (!alreadyConverted) {
-        const user = await createConvertedAccount(existing, { planId, planDuration, password, assignedDietitian, dietPreference, allergies }, conn);
+      if (!convertedUserId) {
+        const enrollment = membershipEnrollment(programPlan, { planDuration, billing: req.body.billing,
+          canManagePayments: hasPermission(req.user, 'payments.manage') });
+        const user = await createConvertedAccount(current, { client, planId, planDuration: enrollment.planDuration, password, assignedDietitian, dietPreference, allergies }, conn);
+        await createBillingSetup(req, user, enrollment.billing, conn);
         convertedUserId = user.id;
         newUser = user;
         await convertReferral(existing.id, user, conn);
@@ -241,7 +272,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
       } else {
         // Re-selecting Converted after a later Unsuccessful: restore the client that conversion created.
         await updateUserRecord(
-          existing.convertedUserId,
+          convertedUserId,
           {
             accountStatus: 'active',
             ...(planId ? { programPlan: planId } : {}),

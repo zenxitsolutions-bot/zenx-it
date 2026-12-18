@@ -73,7 +73,6 @@ export function mayChangeEnquiryStatus(user, enquiry, status) {
   if (status === 'follow-up' && !hasPermission(user, 'calls.manage')) return false;
   if (status === 'converted' && (!hasPermission(user, 'clients.create')
     || (enquiry.convertedUserId && !hasPermission(user, 'clients.edit')))) return false;
-  if (status === 'converted' && !enquiry.convertedUserId && !hasPermission(user, 'program_plans.view')) return false;
   if (status === 'closed' && enquiry.convertedUserId && !hasPermission(user, 'clients.edit')) return false;
   return true;
 }

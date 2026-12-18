@@ -5,7 +5,7 @@ import {
   updatePlanById,
   deletePlanById,
   updatePlanMealByIndex,
-  clearResolvedSwapRequests,
+  hasPendingSwapRequestsForClient,
 } from '../models/Plan.js';
 import { findUserById } from '../models/User.js';
 import { findCompanyById } from '../models/Company.js';
@@ -18,13 +18,22 @@ import { toClientShape } from '../utils/serialize.js';
 import {
   notifyPlanPublished,
   notifyMealSwapRequested,
-  notifyResolvedSwaps,
+  notifyMealSwapFulfilled,
   requestedSwapResolutions,
 } from '../services/planNotifications.js';
 import { markNotificationsReadByType } from '../models/Notification.js';
 import { planPdfFileName, renderPlanPdf } from '../services/planPdf.js';
 import { dateForWeekdaySlot, todayCalendarDate } from '../utils/calendarDate.js';
 import { redactContactDetails } from '../utils/contactPrivacy.js';
+import { clientPlanOverview } from '../models/ClientPlanOverview.js';
+import { snapshotReusablePlan } from '../models/PlanTemplate.js';
+
+export const getClientPlanOverview = asyncHandler(async (req, res) => {
+  res.json(await clientPlanOverview({
+    companyId: req.user.companyId,
+    dietitianId: req.user.role === 'dietitian' ? req.user.id : undefined,
+  }));
+});
 
 function scopeToOwner(req, filter = {}) {
   if (req.user.role === 'client') filter.client = req.user.id;
@@ -104,6 +113,7 @@ export const createPlan = asyncHandler(async (req, res) => {
   }
 
   const plan = await createPlanRecord({ client, dietitian, ...rest });
+  if (plan.reusable) await snapshotReusablePlan(plan, req.user.companyId);
   // Unusual (the builder always creates a plan as a draft, then publishes via a separate PATCH —
   // see updatePlan below) but handled for correctness: a plan created already-published still
   // needs the notification.
@@ -141,26 +151,19 @@ export const updatePlan = asyncHandler(async (req, res) => {
   if (notifySwaps) {
     effectiveSwapResolutions = requestedSwapResolutions(existing.meals, swapResolutions);
     patch.published = true;
-    const slots = new Set(effectiveSwapResolutions.map((note) => `${note.day}|${note.time}`));
-    if (Array.isArray(patch.meals)) {
-      patch.meals = patch.meals.map((meal) =>
-        slots.has(`${meal.day}|${meal.time}`) ? { ...meal, swapRequested: false } : meal
-      );
-    }
   }
 
-  const plan = await updatePlanById(req.params.id, patch, { allowPublished: hasPermission(req.user, 'diet_plans.publish') });
-  if (isPublishing || (notifySwaps && !existing.published)) await notifyPlanPublished(plan);
-  if (notifySwaps) {
-    await clearResolvedSwapRequests({
-      clientId: existing.client?._id ?? existing.client,
-      plan,
-      resolutions: effectiveSwapResolutions,
-    });
+  const { plan, resolutions, notificationPlan } = await updatePlanById(req.params.id, patch, {
+    allowPublished: hasPermission(req.user, 'diet_plans.publish'), returnChanges: true,
+    requiredSwapResolutions: notifySwaps ? effectiveSwapResolutions : undefined, companyId: req.user.companyId,
+  });
+  if (plan.reusable) await snapshotReusablePlan(plan, req.user.companyId);
+  if (isPublishing || (notifySwaps && !existing.published)) await notifyPlanPublished(notificationPlan);
+  if (resolutions.length) {
     const dietitianId = existing.dietitian?._id ?? existing.dietitian;
     const clientId = existing.client?._id ?? existing.client;
-    await markNotificationsReadByType(dietitianId, 'meal-swap-requested', `/app/clients/${clientId}`);
-    await notifyResolvedSwaps(existing, plan, effectiveSwapResolutions);
+    if (!plan.meals.some((meal) => meal.swapRequested) && !await hasPendingSwapRequestsForClient(clientId)) await markNotificationsReadByType(dietitianId, 'meal-swap-requested', `/app/clients/${clientId}`);
+    for (const resolved of resolutions) await notifyMealSwapFulfilled(notificationPlan, resolved.previous, resolved.next, undefined, { revision: new Date(resolved.next.swapResolvedAt).toISOString() });
   }
 
   res.json(toClientShape(plan));
@@ -173,7 +176,7 @@ export const deletePlan = asyncHandler(async (req, res) => {
   if (req.user.role === 'dietitian' && String(existing.dietitian) !== req.user.id) throw ApiError.forbidden();
   if (existing.published) assertPermission(req, 'diet_plans.publish');
 
-  await deletePlanById(req.params.id, { allowPublished: hasPermission(req.user, 'diet_plans.publish') });
+  await deletePlanById(req.params.id, { allowPublished: hasPermission(req.user, 'diet_plans.publish'), allowActivities: hasPermission(req.user, 'activity_plans.manage') });
   res.status(204).send();
 });
 
@@ -197,7 +200,8 @@ export const updateMealStatus = asyncHandler(async (req, res) => {
   const plan = await updatePlanMealByIndex(req.params.id, mealIndex, {
     completed: req.body.completed,
     swapRequested: req.body.swapRequested,
-  });
-  if (turningSwapOn) await notifyMealSwapRequested(plan, mealIndex);
+  }, { expectedRevision: existing.updatedAt });
+  if (!plan) throw ApiError.conflict('This meal changed while you were updating it. Refresh the plan and try again.');
+  if (turningSwapOn) await notifyMealSwapRequested(existing, mealIndex);
   res.json(toClientShape(plan));
 });

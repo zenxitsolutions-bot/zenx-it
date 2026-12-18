@@ -14,6 +14,7 @@ export function useCreateUser() {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['billing-overview'] });
       queryClient.invalidateQueries({ queryKey: ['insights'] });
+      queryClient.invalidateQueries({ queryKey: ['plans', 'client-overview'] });
     },
   });
 }
@@ -24,6 +25,7 @@ export function useUpdateUser() {
     mutationFn: ({ userId, ...patch }) => updateUserRequest(userId, patch),
     onSuccess: (updated, { userId }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['plans', 'client-overview'] });
       if (userId) queryClient.setQueryData(['users', userId], updated);
     },
   });

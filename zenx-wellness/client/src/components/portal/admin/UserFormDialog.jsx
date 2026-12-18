@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useDietitians } from '@/hooks/useClients';
 import { useProgramPlans } from '@/hooks/useProgramPlans';
+import { useMembershipSelection } from '@/hooks/useMembershipSelection';
 import { useCreateUser, useUpdateUser } from '@/hooks/useUsers';
 import { generateTempPassword } from '@/lib/generateTempPassword';
 import { useSaveConsultationSchedule } from '@/hooks/useConsultationSchedule';
@@ -115,7 +116,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
   const allowedRoles = useMemo(() => creatableRoles(viewer), [viewer]);
   const mayAssign = viewer.role === 'admin';
   const maySchedule = hasPermission(viewer, 'calls.manage');
-  const maySetProgram = viewer.role === 'admin' && hasPermission(viewer, 'program_plans.view');
+  const maySetProgram = hasPermission(viewer, 'program_plans.view');
   const createUser = useCreateUser();
   const saveSchedule = useSaveConsultationSchedule();
   const updateDietitian = useUpdateUser();
@@ -123,6 +124,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
   const { data: programPlans } = useProgramPlans({ activeOnly: true }, maySetProgram);
 
   const form = useForm({ resolver: zodResolver(schema), defaultValues: EMPTY });
+  const selectMembership = useMembershipSelection(form, programPlans, hasPermission(viewer, 'payments.manage'));
   const role = form.watch('role');
   const setUpSchedule = form.watch('setUpSchedule');
   const assignedDietitianId = form.watch('assignedDietitian');
@@ -169,6 +171,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
         ...(hasPermission(viewer, 'payments.automation') ? { automation: { autoDeactivate: values.autoDeactivate, graceDays: values.graceDays } } : {}),
         ...(values.initialPaid ? { initialPayment: receiptPayload(values.initialReceipt) } : {}) };
     }
+    if (values.role === 'client' && !values.setUpBilling) payload.billing = null;
     if (!maySetProgram) {
       delete payload.programPlan;
       delete payload.planDuration;
@@ -369,8 +372,8 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                   name="programPlan"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Plan (optional)</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel>Membership plan (optional)</FormLabel>
+                      <Select value={field.value} onValueChange={selectMembership}>
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue />
@@ -385,6 +388,7 @@ export function UserFormDialog({ open, onOpenChange, initialRole }) {
                           ))}
                         </SelectContent>
                       </Select>
+                      <p className="text-xs text-muted-foreground">Selecting a membership fills its duration{hasPermission(viewer, 'payments.manage') ? ' and the plan amount in Client payments above' : ''}. You can adjust the values for this client.</p>
                       <FormMessage />
                     </FormItem>
                   )}

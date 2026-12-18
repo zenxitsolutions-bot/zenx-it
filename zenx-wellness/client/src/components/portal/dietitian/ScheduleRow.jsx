@@ -8,6 +8,7 @@ import { mergeRecipeWithOverride } from '@/lib/planMealRecipe';
 import { nutritionSummary } from '@/lib/recipeNutrition';
 import { cn } from '@/lib/utils';
 import { MealDropzone } from './MealDropzone';
+import { mealFoodSource } from '@/lib/mealFood';
 
 export function ScheduleRow({
   meal,
@@ -23,11 +24,15 @@ export function ScheduleRow({
   readOnly = false,
   allowRecipeSwap = false,
   dayLocked = false,
+  recipeEditLabel = 'Edit for this client',
+  recipeCustomizationLabel = 'Customized for this client',
+  formatDayLabel,
   ref,
 }) {
   const catalog = recipes.find((r) => r._id === meal.recipeId) ?? null;
   const recipe = mergeRecipeWithOverride(catalog, meal.recipeOverride) ?? catalog;
   const isCustom = meal.mealType === 'Custom';
+  const manualFood = mealFoodSource(meal) === 'manual';
   const customized = Boolean(meal.recipeOverride && recipe);
   const swappedRecipe = hasSwapReplacement(meal);
   const recipeReadOnly = readOnly && !allowRecipeSwap;
@@ -62,7 +67,7 @@ export function ScheduleRow({
             <SelectContent>
               {dayOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {formatCalendarDate(option.ymd, { weekday: 'short', month: 'short', day: 'numeric' }) || option.value}
+                  {formatDayLabel ? formatDayLabel(option.ymd) : (formatCalendarDate(option.ymd, { weekday: 'short', month: 'short', day: 'numeric' }) || option.value)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -101,11 +106,11 @@ export function ScheduleRow({
           </SelectContent>
         </Select>
 
-        {isCustom ? (
+        {manualFood ? (
           <Input
             aria-label="Custom recipe name"
             value={meal.customTitle ?? ''}
-            onChange={(e) => onChange({ customTitle: e.target.value })}
+            onChange={(e) => onChange({ customTitle: e.target.value, foodSource: 'manual' })}
             placeholder="Type the recipe/food name"
             disabled={recipeReadOnly}
           />
@@ -114,7 +119,7 @@ export function ScheduleRow({
             id={`row-${meal.localId}`}
             recipe={recipe}
             recipes={recipes}
-            onAssign={(recipeId) => onChange({ recipeId, recipeOverride: null })}
+            onAssign={(recipeId) => onChange({ recipeId, foodSource: 'recipe', recipeOverride: null })}
             readOnly={recipeReadOnly}
           />
         )}
@@ -126,7 +131,7 @@ export function ScheduleRow({
           step="0.5"
           value={meal.servings ?? 1}
           onChange={(e) => onChange({ servings: Number(e.target.value) || 1 })}
-          disabled={readOnly || isCustom}
+          disabled={readOnly}
           className="h-9 px-2 text-xs"
           title="Servings"
         />
@@ -142,11 +147,15 @@ export function ScheduleRow({
         </button>
       </div>
 
-      {recipe && (
+      {!recipeReadOnly && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Food source">
+        <button type="button" aria-pressed={!manualFood} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold aria-pressed:bg-sage" onClick={() => onChange({ foodSource: 'recipe' })}>Choose a recipe</button>
+        <button type="button" aria-pressed={manualFood} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold aria-pressed:bg-sage" onClick={() => onChange({ foodSource: 'manual' })}>Enter food manually</button>
+      </div>}
+      {recipe && !manualFood && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <p className="text-[11px] font-semibold text-forest">
             {nutritionSummary(recipe, meal.servings).join(' · ') || 'Nutrition updates with servings'}
-            {customized ? ' · Customized for this client' : ''}
+            {customized ? ` · ${recipeCustomizationLabel}` : ''}
           </p>
           {!recipeReadOnly ? (
             <button
@@ -155,7 +164,7 @@ export function ScheduleRow({
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-coral hover:underline"
             >
               <Pencil className="size-3" aria-hidden="true" />
-              Edit for this client
+              {recipeEditLabel}
             </button>
           ) : null}
         </div>
@@ -191,7 +200,7 @@ export function ScheduleRow({
           <button
             type="button"
             onClick={onNotifySwap}
-            disabled={notifyPending || !canNotify}
+            disabled={notifyPending || !canNotify || !swappedRecipe}
             className="rounded-full bg-coral px-3 py-1 text-xs font-semibold text-white hover:bg-coral/90 disabled:opacity-60"
           >
             {notifyPending ? 'Sending…' : 'Notify client of swap'}

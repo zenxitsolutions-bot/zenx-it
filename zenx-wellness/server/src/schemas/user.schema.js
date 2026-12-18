@@ -127,7 +127,7 @@ export const resetUserPasswordSchema = z.object({
 
 export const createUserSchema = z
   .object({
-    billing: billingSetupSchema.optional(),
+    billing: billingSetupSchema.nullable().optional(),
     name: z.string().min(1),
     email,
     password: z.string().min(8),

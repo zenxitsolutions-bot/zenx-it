@@ -49,6 +49,7 @@ export function mergeRecipeWithOverride(recipe, override) {
 }
 
 export function mealDisplayTitle(meal, recipeList = []) {
+  if (meal?.foodSource === 'manual') return meal.customTitle || 'Enter a food name';
   if (meal?.recipeOverride?.title) return meal.recipeOverride.title;
   if (meal?.recipe?.title) return meal.recipe.title;
   const catalog = recipeList.find((recipe) => recipe._id === meal?.recipeId);

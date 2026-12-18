@@ -70,6 +70,8 @@ test('draft-only editing/deletion cannot race a concurrent publisher', async (t)
   async function query(sql) {
     if (sql.includes('FROM plans p')) return [[{ id: 'record', client_id: 'client', dietitian_id: 'staff', published: false, week: '2026-09-21', week_end: '2026-09-27' }]];
     if (sql.includes('FROM plan_meals pm')) return [[]];
+    if (sql === 'SELECT id FROM users WHERE id=? FOR UPDATE') return [[{ id: 'client' }]];
+    if (sql.startsWith('SELECT id FROM wellness_activity_assignments')) return [[]];
     if (sql === 'SELECT published FROM plans WHERE id = ? FOR UPDATE') { activity.push('locked-read'); return [[{ published: publishedAfterLookup }]]; }
     if (sql.startsWith('UPDATE plans SET title')) { activity.push('update'); return [{ affectedRows: 1 }]; }
     if (sql === 'DELETE FROM plans WHERE id = ? AND published = 0') { activity.push('conditional-delete'); return [{ affectedRows: publishedAfterLookup ? 0 : 1 }]; }
@@ -88,7 +90,8 @@ test('draft-only editing/deletion cannot race a concurrent publisher', async (t)
   await updatePlanById('record', { title: 'Still a draft' }, { allowPublished: false });
   assert.deepEqual(activity, ['begin', 'locked-read', 'update', 'commit', 'release']);
   await deletePlanById('record', { allowPublished: false });
-  assert.equal(activity.at(-1), 'conditional-delete');
+  assert.ok(activity.includes('conditional-delete'));
+  assert.equal(activity.at(-1), 'release');
 });
 
 test('enquiry transitions cannot bypass client-creation/editing or call-management permissions', async (t) => {

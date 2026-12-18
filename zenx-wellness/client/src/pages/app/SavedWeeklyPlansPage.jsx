@@ -1,5 +1,6 @@
-import { SavedWeeklyPlansScreen } from '@/components/portal/dietitian/SavedWeeklyPlansScreen';
+import { Navigate, useParams } from 'react-router-dom';
 
 export function SavedWeeklyPlansPage() {
-  return <SavedWeeklyPlansScreen />;
+  const { companySlug } = useParams();
+  return <Navigate to={`/${companySlug}/app/plan?tab=saved`} replace />;
 }

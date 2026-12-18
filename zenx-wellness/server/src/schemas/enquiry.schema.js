@@ -1,7 +1,15 @@
 import { z } from 'zod';
+import { dateRangeFields, withDateRange } from './dateRange.schema.js';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { PLAN_DURATIONS } from '../constants/planDurations.js';
 import { DIET_PREFERENCES } from '../constants/dietPreferences.js';
+import { billingSetupSchema } from './billing.schema.js';
+import { createUserSchema } from './user.schema.js';
+
+// Conversion shares Add client's contact validation without accepting role/tenant fields.
+export const convertedClientSchema = createUserSchema.innerType()
+  .pick({ name: true, email: true, phone: true, address: true, timezone: true })
+  .partial().strict();
 
 export const createEnquirySchema = z.object({
   // Which company's funnel this lead came through — the slug from the public URL
@@ -29,7 +37,7 @@ export const createEnquirySchema = z.object({
 //   docs/specs/2026-round2-fixes.md item 1). Host is an admin in the org — `assignedTo`, or
 //   legacy `dietitian`; the controller defaults to the acting admin when both are omitted.
 // - 'converted' ("Successfully Converted / Won" in the UI): the only transition that ever creates
-//   the lead's client account (planId/planDuration/password required then, checked in the
+//   the lead's client account (password required then, checked in the
 //   controller since it depends on DB state — has this enquiry already been converted? — a static
 //   schema can't see; omitted on a second Convert click, which is then just a no-op status change).
 export const updateEnquirySchema = z.discriminatedUnion('status', [
@@ -45,8 +53,10 @@ export const updateEnquirySchema = z.discriminatedUnion('status', [
   }),
   z.object({
     status: z.literal('converted'),
-    planId: z.string().min(1).optional(),
-    planDuration: z.enum(PLAN_DURATIONS).optional(),
+    client: convertedClientSchema.optional(),
+    billing: billingSetupSchema.nullable().optional(),
+    planId: z.string().min(1).nullable().optional(),
+    planDuration: z.enum(PLAN_DURATIONS).nullable().optional(),
     password: z.string().min(8).optional(),
     assignedDietitian: z.string().min(1).nullable().optional(),
     dietPreference: z.enum(DIET_PREFERENCES).nullable().optional(),
@@ -60,8 +70,9 @@ export const updateEnquirySchema = z.discriminatedUnion('status', [
   }),
 ]);
 
-export const listEnquiriesQuerySchema = z.object({
+export const listEnquiriesQuerySchema = withDateRange(z.object({
+  ...dateRangeFields,
   status: z.enum(['new', 'contacted', 'follow-up', 'converted', 'closed']).optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
-});
+}));

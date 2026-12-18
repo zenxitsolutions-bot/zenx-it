@@ -34,7 +34,7 @@ export function requestedSwapResolutions(meals = [], resolutions) {
 // different entity from accountNotifications.js's `plan_name` (the client's programPlan, e.g.
 // "Weight Loss"). Both templates happen to use the same `{{plan_name}}` token; each is filled from
 // whichever "plan" that specific email is actually about.
-export async function notifyPlanPublished(plan) {
+export async function notifyPlanPublished(plan, { revision, inApp = false } = {}) {
   try {
     const client = await findUserById(plan.client?._id ?? plan.client);
     if (!canNotifyUser(client)) return;
@@ -51,12 +51,16 @@ export async function notifyPlanPublished(plan) {
         login_url: portalPathUrl(client, '/app/meals'),
         planId: plan.id,
       },
-      // No revision counter (unlike calls' icsSequence) — an un-publish/re-publish of the same
-      // plan isn't a supported flow today (there's no "Unpublish" action in the UI), so keying
-      // purely on plan.id is the simple, correct choice for now. If that ever becomes a real flow,
-      // this needs the same kind of counter calls already have.
-      { idempotencyKey: `plan-published:${plan.id}`, relatedEntity: { type: 'client', id: client.id } }
+      // Ordinary publication keeps its original plan-level key. Explicit saved-diet
+      // publication supplies the content revision so a later client diet update can notify again.
+      { idempotencyKey: `plan-published:${plan.id}${revision ? `:${revision}` : ''}`, relatedEntity: { type: 'client', id: client.id } }
     );
+    if (inApp) {
+      const title = 'Your diet plan is ready';
+      const body = `${plan.title} · ${formatCalendarDate(plan.week)} – ${formatCalendarDate(plan.weekEnd)}`;
+      await channels.inApp.send({ userId: client.id, type: 'plan-published', title, body, url: '/app/meals' });
+      await notifyUserPush(client.id, { type: 'plan-published', title, body, url: portalPathUrl(client, '/app/meals') });
+    }
   } catch (err) {
     console.error(`[notifications] failed to queue plan-published email for plan ${plan.id}:`, safeErrorMeta(err));
   }
@@ -134,7 +138,7 @@ export async function notifyResolvedSwaps(before, after, resolutions = []) {
   }
 }
 
-export async function notifyMealSwapFulfilled(plan, previousMeal, nextMeal, previousTitleOverride) {
+export async function notifyMealSwapFulfilled(plan, previousMeal, nextMeal, previousTitleOverride, { revision } = {}) {
   try {
     const client = await findUserById(plan.client?._id ?? plan.client);
     if (!canNotifyUser(client)) return;
@@ -156,7 +160,7 @@ export async function notifyMealSwapFulfilled(plan, previousMeal, nextMeal, prev
         meal_when: when,
         login_url: loginUrl,
       },
-      { idempotencyKey: `meal-swap-fulfilled:${plan.id}:${previousMeal.day}:${previousMeal.time}:${Date.now()}`, relatedEntity: { type: 'client', id: client.id } }
+      { idempotencyKey: `meal-swap-fulfilled:${plan.id}:${previousMeal.day}:${previousMeal.time}:${revision ?? Date.now()}`, relatedEntity: { type: 'client', id: client.id } }
     );
 
     const title = 'Your meal has been swapped';

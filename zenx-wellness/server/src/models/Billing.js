@@ -57,13 +57,16 @@ export async function readBillingAccess(clientId, companyId) {
     autoDeactivate: Boolean(r.auto_deactivate), graceDays: r.grace_days, accessOverride: r.access_override, overrideUntil: r.override_until }, [{ amountMinor: Number(r.paid_minor) }]);
 }
 
-export async function billingOverview(user) {
+export async function billingOverview(user, { from, to } = {}) {
   const scope = user.role === 'dietitian' ? ' AND u.assigned_dietitian_id=?' : '';
   const params = [user.companyId, ...(user.role === 'dietitian' ? [user.id] : [])];
+  const dueRange = `${from ? ' AND b.due_date>=?' : ''}${to ? ' AND b.due_date<=?' : ''}`;
+  const paidRange = `${from ? ' AND p.paid_on>=?' : ''}${to ? ' AND p.paid_on<=?' : ''}`;
+  const rangeParams = [...params, ...(from ? [from] : []), ...(to ? [to] : [])];
   const [rows] = await pool.execute(`SELECT u.id,u.name,b.*,
     COALESCE((SELECT SUM(p.amount_minor) FROM client_payments p WHERE p.client_id=u.id AND p.voided_at IS NULL),0) AS paid_minor
     FROM users u LEFT JOIN client_billing b ON b.client_id=u.id AND b.company_id=u.company_id
-    WHERE u.role='client' AND u.company_id=?${scope} ORDER BY u.name,u.id`, params);
+    WHERE u.role='client' AND u.company_id=?${scope}${dueRange} ORDER BY u.name,u.id`, rangeParams);
   const clients = rows.map((r) => {
     if (!r.client_id) return { id: r.id, name: r.name, configured: false };
     const config = { totalMinor: Number(r.total_minor), dueDate: r.due_date, timezone: r.timezone, autoDeactivate: Boolean(r.auto_deactivate), graceDays: r.grace_days, accessOverride: r.access_override, overrideUntil: r.override_until };
@@ -73,6 +76,11 @@ export async function billingOverview(user) {
   });
   const [history] = await pool.execute(`SELECT p.id,p.client_id,u.name,p.amount_minor,p.method,p.paid_on,p.voided_at,b.currency
     FROM client_payments p JOIN users u ON u.id=p.client_id JOIN client_billing b ON b.client_id=u.id AND b.company_id=u.company_id
-    WHERE u.role='client' AND u.company_id=?${scope} ORDER BY p.paid_on DESC,p.created_at DESC,p.id DESC LIMIT 500`, params);
-  return { clients, history: history.map((r) => ({ id: r.id, clientId: r.client_id, name: r.name, amountMinor: Number(r.amount_minor), currency: r.currency, method: r.method, paidOn: r.paid_on, voided: Boolean(r.voided_at) })), historyLimit: 500 };
+    WHERE u.role='client' AND u.company_id=?${scope}${paidRange} ORDER BY p.paid_on DESC,p.created_at DESC,p.id DESC LIMIT 500`, rangeParams);
+  const [totals] = await pool.execute(`SELECT p.client_id,u.name,b.currency,SUM(p.amount_minor) AS paid_minor
+    FROM client_payments p JOIN users u ON u.id=p.client_id JOIN client_billing b ON b.client_id=u.id AND b.company_id=u.company_id
+    WHERE u.role='client' AND u.company_id=?${scope}${paidRange} AND p.voided_at IS NULL
+    GROUP BY p.client_id,u.name,b.currency`,rangeParams);
+  return { clients, collectionTotals:totals.map((r) => ({clientId:r.client_id,name:r.name,currency:r.currency,paidMinor:Number(r.paid_minor)})),
+    history: history.map((r) => ({ id: r.id, clientId: r.client_id, name: r.name, amountMinor: Number(r.amount_minor), currency: r.currency, method: r.method, paidOn: r.paid_on, voided: Boolean(r.voided_at) })), historyLimit: 500 };
 }

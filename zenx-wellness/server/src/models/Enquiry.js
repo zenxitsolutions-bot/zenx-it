@@ -35,6 +35,8 @@ export async function listEnquiries(filter = {}, { skip = 0, limit = 20 } = {}) 
   if (!filter.companyId) throw new Error('listEnquiries: companyId is required');
   const where = ['company_id = ?'];
   const params = [filter.companyId];
+  if (filter.from) { where.push('created_at >= ?'); params.push(filter.from); }
+  if (filter.to) { where.push('created_at < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(filter.to); }
   if (filter.status) {
     where.push('status = ?');
     params.push(filter.status);
@@ -50,6 +52,8 @@ export async function countEnquiries(filter = {}) {
   if (!filter.companyId) throw new Error('countEnquiries: companyId is required');
   const where = ['company_id = ?'];
   const params = [filter.companyId];
+  if (filter.from) { where.push('created_at >= ?'); params.push(filter.from); }
+  if (filter.to) { where.push('created_at < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(filter.to); }
   if (filter.status) {
     where.push('status = ?');
     params.push(filter.status);
@@ -58,8 +62,8 @@ export async function countEnquiries(filter = {}) {
   return Number(rows[0].count);
 }
 
-export async function findEnquiryById(id, conn = pool) {
-  const [rows] = await conn.query('SELECT * FROM enquiries WHERE id = ? LIMIT 1', [id]);
+export async function findEnquiryById(id, conn = pool, { forUpdate = false } = {}) {
+  const [rows] = await conn.query(`SELECT * FROM enquiries WHERE id = ? LIMIT 1${forUpdate ? ' FOR UPDATE' : ''}`, [id]);
   return mapEnquiry(rows[0]);
 }
 

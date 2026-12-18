@@ -6,6 +6,10 @@ import { toClientShape } from '../utils/serialize.js';
 import { dateForWeekdaySlot, todayCalendarDate } from '../utils/calendarDate.js';
 import { mergeRecipeWithOverride, parseRecipeOverride } from '../lib/planMealRecipe.js';
 import { ApiError } from '../utils/ApiError.js';
+import { reconcilePlanMealState, storedPlanMeal } from '../lib/planMealState.js';
+import { templateTimeMinutes } from '../lib/planTemplate.js';
+import { loadMealRecipeCatalog } from './PlanMealState.js';
+import { snapshotReusablePlan } from './PlanTemplate.js';
 
 const PLAN_COLUMNS = {
   title: 'title',
@@ -47,6 +51,7 @@ function mapMeal(row, recipe) {
     customTitle: row.custom_title,
     completed: !!row.completed,
     swapRequested: !!row.swap_requested,
+    swapResolvedAt: row.swap_resolved_at ?? null,
     notes: row.notes,
     servings: row.meal_servings != null ? Number(row.meal_servings) : 1,
     recipeOverride,
@@ -169,7 +174,7 @@ export async function findPlanById(id) {
   return { ...mapPlan(rows[0]), meals: mealsByPlan.get(id) ?? [] };
 }
 
-async function insertMeals(conn, planId, meals) {
+export async function insertMeals(conn, planId, meals) {
   if (!meals.length) return;
   const values = [];
   meals.forEach((meal, idx) => {
@@ -184,14 +189,15 @@ async function insertMeals(conn, planId, meals) {
       meal.customTitle ?? null,
       meal.completed ?? false,
       meal.swapRequested ?? false,
+      meal.swapResolvedAt ?? null,
       meal.notes ?? null,
       meal.servings ?? 1,
       override ? JSON.stringify(override) : null
     );
   });
-  const placeholders = meals.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+  const placeholders = meals.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
   await conn.query(
-    `INSERT INTO plan_meals (plan_id, idx, day, time, meal_type, recipe_id, custom_title, completed, swap_requested, notes, servings, recipe_override) VALUES ${placeholders}`,
+    `INSERT INTO plan_meals (plan_id, idx, day, time, meal_type, recipe_id, custom_title, completed, swap_requested, swap_resolved_at, notes, servings, recipe_override) VALUES ${placeholders}`,
     values
   );
 }
@@ -208,11 +214,32 @@ export async function createPlan({ client, dietitian, title, week, weekEnd, meal
   return findPlanById(id);
 }
 
-export async function updatePlanById(id, patch, { allowPublished = true } = {}) {
+export async function updatePlanById(id, patch, { allowPublished = true, returnChanges = false, requiredSwapResolutions, companyId, expectedRevision, captureReusableSource = false } = {}) {
   const existing = await findPlanById(id);
   if (!existing) return null;
 
+  let resolutions = [];
+  let notificationPlan;
   await withTransaction(async (conn) => {
+    let currentPlan = existing;
+    let reconcileMeals = patch.meals !== undefined;
+    if (patch.meals !== undefined || patch.client !== undefined || patch.week !== undefined || patch.weekEnd !== undefined) {
+      await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [existing.client]);
+      const [[current]] = await conn.query(`SELECT client_id,published,updated_at,DATE_FORMAT(week,'%Y-%m-%d') AS week,
+        DATE_FORMAT(week_end,'%Y-%m-%d') AS week_end FROM plans WHERE id=? FOR UPDATE`, [id]);
+      if (!current) throw ApiError.notFound('Plan not found');
+      if (expectedRevision && new Date(current.updated_at).getTime() !== new Date(expectedRevision).getTime()) {
+        throw ApiError.conflict('This client meal changed while you were reviewing it. Reload the request before choosing a replacement.');
+      }
+      currentPlan = current;
+      const changingDatesOrClient = (patch.client !== undefined && patch.client !== current.client_id)
+        || (patch.week !== undefined && patch.week !== current.week) || (patch.weekEnd !== undefined && patch.weekEnd !== current.week_end);
+      reconcileMeals ||= changingDatesOrClient;
+      if (changingDatesOrClient) {
+        const [[linked]] = await conn.query('SELECT id FROM wellness_activity_assignments WHERE plan_id=? LIMIT 1 FOR UPDATE', [id]);
+        if (linked) throw ApiError.conflict('Use the saved-plan calendar to change the client or dates of a plan containing activities, then publish meals and activities together.');
+      }
+    }
     if (!allowPublished) {
       // Serialize with publishing: a draft read before the request is not permission to
       // overwrite a plan another staff member has just made visible to the client.
@@ -237,16 +264,42 @@ export async function updatePlanById(id, patch, { allowPublished = true } = {}) 
         throw ApiError.conflict('This plan changed while you were editing. Reload the latest plan and review it before saving.');
       }
     }
+    let nextMeals = patch.meals;
+    if (reconcileMeals) {
+      const [rows] = await conn.query('SELECT pm.*,r.title AS recipe_title FROM plan_meals pm LEFT JOIN recipes r ON r.id=pm.recipe_id WHERE pm.plan_id=? ORDER BY pm.idx FOR UPDATE', [id]);
+      const previous = rows.map((row, index) => storedPlanMeal(row, existing.meals[index]));
+      if (captureReusableSource && existing.reusable) await snapshotReusablePlan({ ...existing,
+        week: currentPlan.week, weekEnd: currentPlan.week_end ?? existing.weekEnd, meals: previous,
+      }, companyId, conn);
+      const incoming = patch.meals ?? previous.map((meal) => ({ ...meal, recipe: meal.recipe?._id ?? null }));
+      const recipes = await loadMealRecipeCatalog(conn, [...previous, ...incoming], companyId);
+      const changingClient = patch.client !== undefined && patch.client !== currentPlan.client_id;
+      if (changingClient && previous.some((meal) => meal.swapRequested)) throw ApiError.conflict('Resolve the client\'s pending meal swaps before assigning this plan to another client.');
+      const reconciled = reconcilePlanMealState({ previous: changingClient ? [] : previous,
+        previousWeek: currentPlan.week, meals: incoming, week: patch.week ?? currentPlan.week, recipes,
+        resolveSwaps: patch.published === true || (!!currentPlan.published && patch.published !== false) });
+      nextMeals = reconciled.meals;
+      resolutions = reconciled.resolutions;
+    }
+    notificationPlan = { id, client: patch.client ?? currentPlan.client_id ?? existing.client,
+      dietitian: existing.dietitian, title: patch.title ?? existing.title, week: patch.week ?? currentPlan.week,
+      weekEnd: patch.weekEnd ?? currentPlan.week_end ?? existing.weekEnd };
+    if (requiredSwapResolutions?.some((note) => !resolutions.some(({ previous }) => previous.day === note.day && previous.time === note.time))) {
+      throw ApiError.badRequest('Change the requested meal\'s food or portion before marking its swap as resolved.');
+    }
     const { sets, params } = buildSetClause(PLAN_COLUMNS, patch);
     if (sets.length) {
       await conn.query(`UPDATE plans SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
     }
-    if (patch.meals !== undefined) {
+    if (reconcileMeals) {
       await conn.query('DELETE FROM plan_meals WHERE plan_id = ?', [id]);
-      await insertMeals(conn, id, patch.meals);
+      await insertMeals(conn, id, nextMeals);
+      // Meal-only changes must advance the plan revision too, even if title/dates are unchanged.
+      await conn.query('UPDATE plans SET updated_at=GREATEST(CURRENT_TIMESTAMP(3), DATE_ADD(updated_at, INTERVAL 1000 MICROSECOND)) WHERE id=?', [id]);
     }
   });
-  return findPlanById(id);
+  const plan = await findPlanById(id);
+  return returnChanges ? { plan, resolutions, notificationPlan } : plan;
 }
 
 // { active, completed, draft } for one dietitian's plans — the overview's Plans breakdown.
@@ -281,75 +334,83 @@ export async function countPublishedPlansCreatedBetween(dietitianId, from, to) {
   return Number(rows[0].count);
 }
 
-export async function deletePlanById(id, { allowPublished = true } = {}) {
+export async function deletePlanById(id, { allowPublished = true, allowActivities = true } = {}) {
   const existing = await findPlanById(id);
   if (!existing) return null;
-  if (allowPublished) await pool.query('DELETE FROM plans WHERE id = ?', [id]);
-  else {
-    // The condition is evaluated atomically with deletion; no stale draft lookup can
-    // authorize deleting a plan published between the lookup and this statement.
-    const [result] = await pool.query('DELETE FROM plans WHERE id = ? AND published = 0', [id]);
+  await withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [existing.client]);
+    const [[current]] = await conn.query('SELECT published FROM plans WHERE id = ? FOR UPDATE', [id]);
+    if (!current || (!allowPublished && current.published)) throw ApiError.conflict('This plan changed. Reload it before trying again.');
+    const [[linked]] = await conn.query('SELECT id FROM wellness_activity_assignments WHERE plan_id=? LIMIT 1 FOR UPDATE', [id]);
+    if (linked && !allowActivities) throw ApiError.forbidden('You do not have permission to remove the activities in this plan.');
+    const [result] = await conn.query(allowPublished ? 'DELETE FROM plans WHERE id = ?' : 'DELETE FROM plans WHERE id = ? AND published = 0', [id]);
     if (!result.affectedRows) throw ApiError.conflict('This plan changed. Reload it before trying again.');
-  }
+  });
   return existing;
 }
 
 // Updates one meal by its position within the plan — mirrors the client's
 // plan.meals.indexOf(meal) addressing (client/src/components/portal/client/MealsScreen.jsx).
 // Returns null if the plan or that index doesn't exist.
-export async function updatePlanMealByIndex(planId, index, patch) {
-  const [rows] = await pool.query('SELECT id FROM plan_meals WHERE plan_id = ? ORDER BY idx', [planId]);
-  const target = rows[index];
-  if (!target) return null;
-
-  const { sets, params } = buildSetClause({ completed: 'completed', swapRequested: 'swap_requested' }, patch);
-  if (sets.length) {
-    const [result] = await pool.query(`UPDATE plan_meals SET ${sets.join(', ')} WHERE id = ?`, [...params, target.id]);
-    if (result.affectedRows === 0) {
-      // A concurrent full-plan edit can replace this row after the index lookup. Do not report
-      // success for an action that never applied. Some MySQL configurations report zero for an
-      // unchanged value, so only conflict when the original row really no longer exists.
-      const [remaining] = await pool.query('SELECT id FROM plan_meals WHERE id = ? LIMIT 1', [target.id]);
-      if (!remaining.length) {
-        throw ApiError.conflict('This meal changed while you were updating it. Refresh the plan and try again.');
-      }
+export async function updatePlanMealByIndex(planId, index, patch, { expectedRevision } = {}) {
+  const updated = await withTransaction(async (conn) => {
+    const [[initial]] = await conn.query('SELECT client_id FROM plans WHERE id=?', [planId]);
+    if (!initial) return false;
+    await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [initial.client_id]);
+    const [[current]] = await conn.query('SELECT client_id,updated_at FROM plans WHERE id=? FOR UPDATE', [planId]);
+    if (!current || current.client_id !== initial.client_id || (expectedRevision && new Date(current.updated_at).getTime() !== new Date(expectedRevision).getTime())) {
+      throw ApiError.conflict('This meal changed while you were updating it. Refresh the plan and try again.');
     }
-  }
+    const [rows] = await conn.query('SELECT id FROM plan_meals WHERE plan_id = ? ORDER BY idx FOR UPDATE', [planId]);
+    const target = rows[index];
+    if (!target) return false;
+    const { sets, params } = buildSetClause({ completed: 'completed', swapRequested: 'swap_requested' }, patch);
+    if (patch.swapRequested === true) sets.push('swap_resolved_at = NULL');
+    if (sets.length) {
+      await conn.query(`UPDATE plan_meals SET ${sets.join(', ')} WHERE id = ?`, [...params, target.id]);
+      await conn.query('UPDATE plans SET updated_at=GREATEST(CURRENT_TIMESTAMP(3), DATE_ADD(updated_at, INTERVAL 1000 MICROSECOND)) WHERE id=?', [planId]);
+    }
+    return true;
+  });
+  if (!updated) return null;
   return findPlanById(planId);
 }
 
 export async function clearResolvedSwapRequests({ clientId, plan, resolutions = [] }) {
-  if (!clientId) return;
+  if (!clientId || !plan?.id || !resolutions.length) return;
   const [rows] = await pool.query(
     `SELECT pm.id, pm.day, pm.time, DATE_FORMAT(p.week, '%Y-%m-%d') AS week
      FROM plan_meals pm
      JOIN plans p ON p.id = pm.plan_id
-     WHERE p.client_id = ? AND pm.swap_requested = 1`,
-    [clientId]
+     WHERE p.client_id = ? AND pm.plan_id = ? AND pm.swap_requested = 1`,
+    [clientId, plan.id]
   );
   if (!rows.length) return;
 
   const resolved = new Set();
   for (const note of resolutions) {
     if (!note) continue;
-    resolved.add(`${note.day}|${note.time}`);
     const date = dateForWeekdaySlot(plan?.week, note.day);
-    if (date) resolved.add(`${date}|${note.time}`);
+    if (date) resolved.add(`${date}|${templateTimeMinutes(note.time) ?? note.time}`);
   }
 
   const ids = rows
     .filter((row) => {
-      if (!resolved.size) return plan?.week && row.week === plan.week;
       const date = dateForWeekdaySlot(row.week, row.day);
-      return resolved.has(`${row.day}|${row.time}`) || (date && resolved.has(`${date}|${row.time}`));
+      return date && resolved.has(`${date}|${templateTimeMinutes(row.time) ?? row.time}`);
     })
     .map((row) => row.id);
 
   if (!ids.length) return;
   await pool.query(
-    `UPDATE plan_meals SET swap_requested = 0 WHERE id IN (${ids.map(() => '?').join(',')})`,
+    `UPDATE plan_meals SET swap_requested = 0,swap_resolved_at=COALESCE(swap_resolved_at,CURRENT_TIMESTAMP(3)) WHERE id IN (${ids.map(() => '?').join(',')})`,
     ids
   );
+}
+
+export async function hasPendingSwapRequestsForClient(clientId) {
+  const [rows] = await pool.query('SELECT pm.id FROM plan_meals pm JOIN plans p ON p.id=pm.plan_id WHERE p.client_id=? AND pm.swap_requested=1 LIMIT 1', [clientId]);
+  return rows.length > 0;
 }
 
 export async function listSwapRequestsForDietitian(dietitianId) {

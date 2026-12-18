@@ -1,9 +1,11 @@
 import { pool, withTransaction } from '../db/pool.js';
 import { newId } from '../db/id.js';
+import { ApiError } from '../utils/ApiError.js';
 
 const decode = (value) => typeof value === 'string' ? JSON.parse(value) : value;
 export const mapActivity = (row) => ({ _id: row.id, ...decode(row.details), shared: row.company_id == null });
 export const mapAssignment = (row) => ({ _id: row.id, client: row.client_id, assignedBy: row.assigned_by, activityId: row.activity_id,
+  planId: row.plan_id ?? null,
   date: String(row.activity_date).slice(0, 10), time: row.activity_time.slice(0, 5), activity: decode(row.snapshot),
   target: row.target, sets: row.sets, notes: row.notes, status: row.status, feedback: row.feedback });
 
@@ -47,8 +49,27 @@ export async function findAssignment(id, companyId) {
   return rows[0] ? mapAssignment(rows[0]) : null;
 }
 export async function updateActivityStatus(id, companyId, clientId, status, feedback) {
-  await pool.query('UPDATE wellness_activity_assignments SET status = ?, feedback = ? WHERE id = ? AND company_id = ? AND client_id = ?', [status,feedback,id,companyId,clientId]);
+  await mutateAssignment(id, companyId, clientId, async (conn) => {
+    await conn.query('UPDATE wellness_activity_assignments SET status = ?, feedback = ? WHERE id = ? AND company_id = ? AND client_id = ?', [status,feedback,id,companyId,clientId]);
+  });
 }
 export async function removeActivityAssignment(id, companyId) {
-  await pool.query('DELETE FROM wellness_activity_assignments WHERE id = ? AND company_id = ?', [id,companyId]);
+  await mutateAssignment(id, companyId, null, async (conn) => {
+    await conn.query('DELETE FROM wellness_activity_assignments WHERE id = ? AND company_id = ?', [id,companyId]);
+  });
+}
+
+async function mutateAssignment(id, companyId, clientId, write) {
+  return withTransaction(async (conn) => {
+    const [[initial]] = await conn.query('SELECT client_id,plan_id FROM wellness_activity_assignments WHERE id=? AND company_id=?', [id,companyId]);
+    if (!initial || (clientId && initial.client_id !== clientId)) throw ApiError.notFound('Activity assignment not found');
+    // Match publication's lock order: client, plan, then assignment. A stale preview must never
+    // overwrite a completion/feedback update, and a concurrent publish must not deadlock it.
+    await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [initial.client_id]);
+    if (initial.plan_id) await conn.query('SELECT id FROM plans WHERE id=? FOR UPDATE', [initial.plan_id]);
+    const [[current]] = await conn.query('SELECT plan_id FROM wellness_activity_assignments WHERE id=? AND company_id=? FOR UPDATE', [id,companyId]);
+    if (!current || current.plan_id !== initial.plan_id) throw ApiError.conflict('This activity plan changed. Reload it before trying again.');
+    await write(conn);
+    if (current.plan_id) await conn.query('UPDATE plans SET updated_at=GREATEST(CURRENT_TIMESTAMP(3),DATE_ADD(updated_at,INTERVAL 1000 MICROSECOND)) WHERE id=?', [current.plan_id]);
+  });
 }

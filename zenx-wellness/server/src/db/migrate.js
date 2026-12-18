@@ -13,6 +13,11 @@ const schemaPath = join(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
 // Each is applied individually and a "duplicate column"/"already exists" error is swallowed (see
 // the catch below), so re-running this script stays a no-op once a change is already there.
 const ALTERS = [
+  // Saved wellness plans keep detached activities and provenance for atomic client publication.
+  'ALTER TABLE plan_templates ADD COLUMN activities_json JSON NULL',
+  'ALTER TABLE wellness_activity_assignments ADD COLUMN plan_id VARCHAR(36) NULL',
+  'ALTER TABLE wellness_activity_assignments ADD KEY idx_activity_assignment_plan (plan_id)',
+  'ALTER TABLE wellness_activity_assignments ADD CONSTRAINT fk_activity_assignment_plan FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE',
   'ALTER TABLE client_billing ADD COLUMN pricing_details JSON NULL',
   "ALTER TABLE online_payment_orders ADD COLUMN instrument_kind VARCHAR(12) NOT NULL DEFAULT 'order'",
   'ALTER TABLE online_payment_orders ADD COLUMN instrument_json JSON NULL',
@@ -84,6 +89,7 @@ const ALTERS = [
   // Client profile centrepiece (spec §6): meal notes, call reschedule tracking. client_notes
   // itself is a brand-new table, created via schema.sql's own CREATE TABLE IF NOT EXISTS.
   'ALTER TABLE plan_meals ADD COLUMN notes TEXT NULL AFTER swap_requested',
+  'ALTER TABLE plan_meals ADD COLUMN swap_resolved_at DATETIME(3) NULL AFTER swap_requested',
   'ALTER TABLE calls ADD COLUMN original_scheduled_at DATETIME(3) NULL AFTER reminder_minutes_before',
   'ALTER TABLE calls ADD COLUMN rescheduled_at DATETIME(3) NULL AFTER original_scheduled_at',
   // Timezone fix (docs/specs/2026-round2-fixes.md item 7): default 'UTC', not a guessed real
@@ -197,6 +203,9 @@ const ALTERS = [
   "ALTER TABLE recipes ADD KEY idx_recipes_visibility (visibility)",
   // Dietitian can tweak a catalog recipe for one client meal without mutating the shared library.
   'ALTER TABLE plan_meals ADD COLUMN recipe_override JSON NULL AFTER servings',
+  // Membership defaults (2026-12-18): preserve legacy memberships with unknown fee/term.
+  'ALTER TABLE program_plans ADD COLUMN amount DECIMAL(12, 2) NULL',
+  'ALTER TABLE program_plans ADD COLUMN duration VARCHAR(50) NULL',
 ];
 
 // admin-server (ZenX) is the source of truth for company identity; this is only the local mirror

@@ -1,6 +1,7 @@
-import { WEEKDAYS } from './clientPortal';
-import { addCalendarDays, dateForMealDay, toCalendarDate, toLocalCalendarDate } from './calendarDate';
-import { FIXED_MEAL_SLOT_TYPES } from './mealSlotTypes';
+import { WEEKDAYS } from './clientPortal.js';
+import { addCalendarDays, dateForMealDay, toCalendarDate, toLocalCalendarDate } from './calendarDate.js';
+import { FIXED_MEAL_SLOT_TYPES } from './mealSlotTypes.js';
+import { mealFoodPayload, hasMealReplacement } from './mealFood.js';
 
 // The plan week now starts on the day the dietitian is building it, not the Monday of the
 // surrounding week — a plan written on a Thursday covers Thu–Wed, which is what "this week's plan"
@@ -70,6 +71,7 @@ export function createBlankMeal(day = WEEKDAYS[0]) {
     servings: 1,
     completed: false,
     swapRequested: false,
+    swapResolvedAt: null,
     pendingNotify: false,
     recipeOverride: null,
   };
@@ -91,10 +93,12 @@ export function toLocalMeal(meal) {
     customMealType: isCustom ? meal.mealType : '',
     recipeId: meal.recipe?._id ?? meal.recipe ?? null,
     customTitle: meal.customTitle ?? '',
+    foodSource: meal.customTitle?.trim() || (isCustom && !meal.recipe) ? 'manual' : 'recipe',
     notes: meal.notes ?? '',
     servings: Number(meal.servings) > 0 ? Number(meal.servings) : 1,
     completed: !!meal.completed,
     swapRequested: !!meal.swapRequested,
+    swapResolvedAt: meal.swapResolvedAt ?? null,
     pendingNotify: false,
     recipeOverride: meal.recipeOverride ?? null,
     // Frozen at first load of a swap request — autosave must not rewrite these, or "notify"
@@ -109,33 +113,23 @@ export function toLocalMeal(meal) {
 }
 
 export function hasSwapReplacement(meal) {
-  if (!meal) return false;
-  const recipeChanged = String(meal.recipeId ?? '') !== String(meal.swapOriginalRecipeId ?? '');
-  const titleChanged = (meal.customTitle ?? '') !== (meal.swapOriginalCustomTitle ?? '');
-  const overrideChanged =
-    JSON.stringify(meal.recipeOverride ?? null) !== JSON.stringify(meal.swapOriginalOverride ?? null);
-  return Boolean(meal.recipeId || (meal.customTitle ?? '').trim()) && (recipeChanged || titleChanged || overrideChanged);
+  return hasMealReplacement(meal);
 }
 
-// Local editable row → the shape the API expects. While a slot shows 'Custom', its fixed-type/
-// recipeId buffers are simply left out of the payload (still preserved in local state — see
-// ScheduleRow — so toggling back to Custom later restores them) rather than cleared; the reverse
-// holds for the custom buffers once a fixed type is picked. A blank custom meal-type name falls
-// back to the literal "Custom" rather than blocking autosave mid-edit, the same tolerant-of-an-
-// incomplete-slot spirit as an empty recipe already rendering as "<type> — recipe TBD" elsewhere.
-export function toApiMeal({ mealType, customMealType, day, time, recipeId, customTitle, notes, completed, swapRequested, servings, recipeOverride }) {
+// Food source and category are independent. Only the active recipe/manual buffer is sent,
+// including when a library recipe belongs to a named custom meal category. A blank category
+// falls back to Custom so an incomplete category edit never discards the food choice.
+export function toApiMeal({ mealType, customMealType, day, time, recipeId, customTitle, foodSource, notes, completed, swapRequested, servings, recipeOverride }) {
   const isCustom = mealType === 'Custom';
   return {
     day,
     time,
     mealType: isCustom ? customMealType?.trim() || 'Custom' : mealType,
-    recipe: isCustom ? null : recipeId,
-    customTitle: isCustom ? customTitle?.trim() || null : null,
+    ...mealFoodPayload({ mealType, recipeId, customTitle, foodSource, recipeOverride }),
     notes: notes || null,
     completed: !!completed,
     swapRequested: !!swapRequested,
     servings: Number(servings) > 0 ? Number(servings) : 1,
-    recipeOverride: isCustom ? null : recipeOverride || null,
   };
 }
 

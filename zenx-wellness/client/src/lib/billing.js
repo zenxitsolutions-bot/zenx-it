@@ -1,6 +1,6 @@
-import { calculateFeePricing } from './billingPricing';
+import { calculateFeePricing } from './billingPricing.js';
 import { z } from 'zod';
-import { todayDateValue } from './timezone';
+import { todayDateValue } from './timezone.js';
 export const PAYMENT_METHODS = ['UPI', 'Card', 'Bank transfer', 'Cash', 'Other'];
 const amount = z.string().regex(/^\d+(\.\d{1,2})?$/, 'Enter an amount with at most 2 decimal places').refine((v) => Number(v) <= 10000000, 'Amount is too large');
 export const billingFormSchema = z.object({

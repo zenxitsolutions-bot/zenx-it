@@ -20,7 +20,7 @@ export function ReferralsPage() {
     {client ? <CarePageHero eyebrow="GOOD THINGS GROW TOGETHER" title="Share care. Spread wellbeing." description="Invite a friend to your clinic and earn rewards after their qualifying first payment." icon={Gift}><strong>One invitation. A shared beginning.</strong><p>Your personal invitation keeps referrals connected to your own clinic.</p></CarePageHero> : (<header className="portal-page-heading"><p className="text-sm text-muted-foreground">Grow together</p><h1 className="mt-2 text-3xl sm:text-4xl">{client ? 'Invite a friend' : 'Referrals & rewards'}</h1><p className="mt-2 text-muted-foreground">{client ? 'Share your wellness journey and earn rewards automatically.' : 'Track referrals and automatic reward balances in one place.'}</p></header>)}
     <div className={client ? "referral-client-workspace" : "space-y-6"}>
     {client && <InviteFriend data={data} companySlug={user.companySlug} />}
-    {user.role === 'admin' && manage && <ReferralSettings key={JSON.stringify(data.settings)} settings={data.settings} mutation={mutation} />}
+    {!client && <ReferralSettings key={JSON.stringify(data.settings)} settings={data.settings} mutation={mutation} readOnly={!manage} />}
     <RewardBalances balances={data.balances} emptyCurrency={client ? data.settings.currency : null} />
     </div>
     <ReferralHistory referrals={data.referrals} client={client} />

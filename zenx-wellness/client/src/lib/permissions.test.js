@@ -22,6 +22,20 @@ test('referrals are client self-service and explicit dietitian grants with payme
   assert.equal(getEffectivePermissions(restricted(dietitian, { 'referrals.manage': true }))['referrals.manage'], false);
 });
 
+test('dietitian referral viewing and programme editing follow grants and revoke dependent access', () => {
+  const readOnly = restricted(dietitian, { 'referrals.view': true });
+  assert.equal(canAccessPortal(readOnly, '/practice/app/referrals'), true);
+  assert.equal(getEffectivePermissions(readOnly)['referrals.manage'], false);
+  const management = permissionDraftAfterToggle(getDefaultPermissions('dietitian'), 'referrals.manage', true, PERMISSION_DEFINITIONS);
+  assert.equal(getEffectivePermissions({ ...dietitian, permissions: management })['referrals.manage'], true);
+  for (const dependency of ['referrals.view', 'payments.manage', 'payments.view', 'clients.view']) {
+    const revoked = permissionDraftAfterToggle(management, dependency, false, PERMISSION_DEFINITIONS);
+    assert.equal(getEffectivePermissions({ ...dietitian, permissions: revoked })['referrals.manage'], false, dependency);
+  }
+  assert.equal(canAccessPortal(restricted(dietitian, { ...management, 'referrals.view': false }), '/practice/app/referrals'), false);
+  assert.equal(canAccessPortal(restricted(dietitian, { ...management, 'clients.view': false }), '/practice/app/referrals'), false);
+});
+
 test('staff routes and direct URLs follow capability restrictions; client routes remain their own', () => {
   const viewer = restricted(admin, { 'diet_plans.view': false, 'messages.use': false, 'clients.view': false });
   assert.equal(canAccessPortal(viewer, '/practice/app/plan'), false);
@@ -97,5 +111,8 @@ test('enquiry transitions require their related call or client permissions', () 
   assert.equal(mayChangeEnquiryStatus(restricted(admin, { 'calls.manage': false }), {}, 'follow-up'), false);
   assert.equal(mayChangeEnquiryStatus(restricted(admin, { 'clients.create': false }), {}, 'converted'), false);
   assert.equal(mayChangeEnquiryStatus(restricted(admin, { 'clients.edit': false }), { convertedUserId: 'client' }, 'closed'), false);
+  assert.equal(mayChangeEnquiryStatus(restricted(admin, { 'program_plans.view': false }), {}, 'converted'), true,
+    'a membership is optional when creating a client from an enquiry');
+  assert.equal(mayChangeEnquiryStatus(restricted(admin, { 'clients.edit': false }), { convertedUserId: 'client' }, 'converted'), false);
   assert.equal(mayChangeEnquiryStatus(admin, {}, 'contacted'), true);
 });

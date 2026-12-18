@@ -1,7 +1,8 @@
 import { WellnessPlanner } from '@/components/portal/planner/WellnessPlanner';
 import { AssignActivityDialog } from '@/components/portal/activities/AssignActivityDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { assignPlannerFood, plannerTime } from '@/lib/wellnessPlanner';
+import { assignPlannerFood, plannerFoodExists, nextPlannerTime, plannerTimeOccupied } from '@/lib/wellnessPlanner';
+import { mealSwapResolutions } from '@/lib/mealFood';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -10,8 +11,6 @@ import {
   KeyboardSensor,
   MeasuringStrategy,
   PointerSensor,
-  pointerWithin,
-  rectIntersection,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -29,6 +28,8 @@ import { createBlankMeal, defaultWeekStart, endOfWeek, hasSwapReplacement, toApi
 import { addCalendarDays, dateForMealDay, dayValueForDate, MAX_PLAN_DAYS, planRangeDates } from '@/lib/calendarDate';
 import { cn } from '@/lib/utils';
 import { ScheduleRow } from './ScheduleRow';
+import { CustomMealDialog } from './CustomMealDialog';
+import { MultiDateMealDialog } from './MultiDateMealDialog';
 import { RecipeDragPreview } from './RecipeRailCard';
 import { DownloadPlanPdfButton } from '@/components/portal/shared/DownloadPlanPdfButton';
 import { PublishReuseDialog } from './PublishReuseDialog';
@@ -36,13 +37,12 @@ import { PlanMealRecipeDialog } from './PlanMealRecipeDialog';
 import { mealDisplayTitle } from '@/lib/planMealRecipe';
 import { DeletePlanDialog } from '@/components/portal/shared/DeletePlanDialog';
 import { hasPermission } from '@/lib/permissions';
+import { capturePlanSave, hasNewPlanEdits, acknowledgeMealStates } from '@/lib/planSaveState';
+import { plannerCollisionDetection as collisionDetection } from '@/lib/plannerCollision';
+import { useMealSwapReview } from '@/hooks/useMealSwapReview';
+import { MealSwapReviewDialog } from './MealSwapReviewDialog';
 
 const SAVE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: "Couldn't save" };
-
-function collisionDetection(args) {
-  const pointerHits = pointerWithin(args);
-  return pointerHits.length ? pointerHits : rectIntersection(args);
-}
 
 function snapCenterToCursor({ activatorEvent, draggingNodeRect, transform }) {
   if (!draggingNodeRect || !activatorEvent) return transform;
@@ -55,7 +55,7 @@ function snapCenterToCursor({ activatorEvent, draggingNodeRect, transform }) {
   };
 }
 
-export function PlanBuilderScreen() {
+export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEditingChange }) {
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
   const [searchParams] = useSearchParams();
@@ -82,7 +82,9 @@ export function PlanBuilderScreen() {
   const [draggingRecipe, setDraggingRecipe] = useState(null);
   const [activityDrop, setActivityDrop] = useState(null);
   const [gridMealId, setGridMealId] = useState(null);
-  useEffect(() => { setActivityDrop(null); setGridMealId(null); }, [clientId,week,weekEnd]);
+  const [customMealDate, setCustomMealDate] = useState(null);
+  const [foodAssignment, setFoodAssignment] = useState(null);
+  useEffect(() => { setActivityDrop(null); setGridMealId(null); setCustomMealDate(null); setFoodAssignment(null); }, [clientId,week,weekEnd]);
   const [selectedDay, setSelectedDay] = useState(() => searchParams.get('week') ?? '');
   const [notifyingId, setNotifyingId] = useState(null);
   const [planToDelete, setPlanToDelete] = useState(null);
@@ -94,7 +96,7 @@ export function PlanBuilderScreen() {
   // serialize saves so at most one PATCH is ever outstanding (a second edit during an in-flight
   // save queues a follow-up instead of firing an overlapping request); mealsRef/titleRef/planIdRef
   // mirror state so an async save always reads the truly-latest values, not a stale closure;
-  // lastSavedRef is the rollback target on failure; lastHydratedKeyRef distinguishes "the same
+  // lastSavedRef tracks the acknowledged snapshot; lastHydratedKeyRef distinguishes "the same
   // plan query re-resolved in the background" (must not clobber in-progress edits) from "the user
   // switched client/week" (must re-seed regardless of dirty state).
   const saveInFlightRef = useRef(false);
@@ -116,6 +118,8 @@ export function PlanBuilderScreen() {
   weekEndRef.current = weekEnd;
   const clientPlansQuery = useClientPlans(clientId || null);
   const linkedPlanId = searchParams.get('plan');
+  const selectionRef = useRef('');
+  selectionRef.current = `${clientId}|${week}|${weekEnd}|${linkedPlanId ?? ''}`;
   const selectionReady = Boolean(clientId && week && weekEnd);
   const linkedSelectionActive = Boolean(linkedPlanId && searchParams.get('client') === clientId
     && searchParams.get('week') === week
@@ -147,17 +151,20 @@ export function PlanBuilderScreen() {
   const canManagePlan = ownsPlan && hasPermission(user, 'diet_plans.edit') && (!isPublished || canPublish);
   const isEditingPublished = Boolean(isPublished && canManagePlan && searchParams.get('edit') === '1'
     && linkedPlanId === visiblePlan?._id && planId === visiblePlan?._id);
+  useEffect(() => { onPublishedEditingChange?.(isEditingPublished); }, [isEditingPublished, onPublishedEditingChange]);
   const publishedReadOnly = !canManagePlan || (isPublished && !isEditingPublished);
   const canDeleteSelectedPlan = Boolean(ownsPlan && hasPermission(user, 'diet_plans.delete') && (!isPublished || canPublish) && selectionReady && (planId || meals.length > 0 || title.trim()));
   const hasOpenSwap = meals.some((meal) => meal.swapRequested);
   const createPlan = useCreatePlan();
   const updatePlan = useUpdatePlan();
   const deletePlan = useDeletePlan();
-  const editorBusy = deletePlan.isPending || (isEditingPublished && saveState === 'saving');
 
   const clients = clientsQuery.data ?? [];
   const recipes = recipesQuery.data ?? [];
   const selectedClient = clients.find((c) => c._id === clientId);
+  const swapReview = useMealSwapReview({ clientName: selectedClient?.name, selectionKey: selectionRef.current });
+  const openSwapReview = swapReview.open;
+  const editorBusy = deletePlan.isPending || Boolean(notifyingId) || swapReview.busy || (isEditingPublished && saveState === 'saving');
   // Admin must pick a dietitian to author a brand-new plan as (the server derives it
   // automatically for a dietitian caller, but requires it explicitly from admin — see
   // plan.controller.js#createPlan). Once a plan exists its dietitian is fixed, not editable here.
@@ -165,18 +172,21 @@ export function PlanBuilderScreen() {
 
   // Review from the dashboard names a client/week in the URL. Apply once per URL change so
   // the dietitian can still switch client afterwards without being yanked back.
+  const urlClient = searchParams.get('client');
+  const urlWeek = searchParams.get('week');
+  const urlWeekEnd = searchParams.get('weekEnd');
   useEffect(() => {
     if (deletingRef.current) return;
-    const fromUrl = searchParams.get('client');
-    const weekFromUrl = searchParams.get('week');
+    const fromUrl = urlClient;
+    const weekFromUrl = urlWeek;
     if (fromUrl) setClientId(fromUrl);
     if (weekFromUrl) {
       setWeek(weekFromUrl);
-      setWeekEnd(searchParams.get('weekEnd') || endOfWeek(weekFromUrl));
+      setWeekEnd(urlWeekEnd || endOfWeek(weekFromUrl));
       setSelectedDay(weekFromUrl);
     }
     didScrollHighlightRef.current = false;
-  }, [searchParams]);
+  }, [urlClient, urlWeek, urlWeekEnd]);
 
   // Hydrate local editable state whenever the loaded plan (or selected client/week) changes.
   // A background refetch of the SAME client/week (triggered by the save mutation's own
@@ -282,33 +292,47 @@ export function PlanBuilderScreen() {
 
     saveInFlightRef.current = true;
     setSaveState('saving');
+    const savingSelection = selectionRef.current;
+    const snapshot = capturePlanSave(titleRef.current, mealsRef.current, weekEndRef.current);
     const payload = {
-      title: titleRef.current.trim(),
-      meals: mealsRef.current.map(toApiMeal),
+      title: snapshot.title.trim(),
+      meals: snapshot.meals.map(toApiMeal),
       week: weekRef.current,
-      weekEnd: weekEndRef.current,
+      weekEnd: snapshot.weekEnd,
       ...extra,
     };
 
     let succeeded = false;
     try {
+      let savedPlan;
       if (planIdRef.current) {
-        await updatePlan.mutateAsync({ planId: planIdRef.current, ...payload });
+        savedPlan = await updatePlan.mutateAsync({ planId: planIdRef.current, ...payload });
       } else {
         const plan = await createPlan.mutateAsync({
           client: clientId,
           dietitian: isAdmin ? dietitianId : undefined,
           ...payload,
         });
+        savedPlan = plan;
+        if (selectionRef.current !== savingSelection) return false;
         setPlanId(plan._id);
         planIdRef.current = plan._id;
       }
-      lastSavedRef.current = { title: titleRef.current, meals: mealsRef.current, weekEnd: weekEndRef.current };
-      dirtyRef.current = false;
+      if (selectionRef.current !== savingSelection) return false;
+      dirtyRef.current = hasNewPlanEdits(snapshot, titleRef.current, mealsRef.current, weekEndRef.current);
+      const acknowledgedMeals = acknowledgeMealStates(snapshot.meals, savedPlan.meals);
+      lastSavedRef.current = { ...snapshot, meals: acknowledgedMeals };
+      if (!dirtyRef.current) {
+        mealsRef.current = acknowledgedMeals;
+        setMeals(acknowledgedMeals);
+      }
+      expectedMealStateRef.current = savedPlan.meals.map(({day,time,completed,swapRequested}) => ({day,time,completed:!!completed,swapRequested:!!swapRequested}));
+      if (dirtyRef.current) pendingSaveRef.current = pendingSaveRef.current ?? {};
       setSaveState('saved');
       succeeded = true;
       return true;
     } catch (error) {
+      if (selectionRef.current !== savingSelection) return false;
       if (isEditingPublished && error?.response?.status === 409) {
         // Client progress may have changed while this editor was open. Reload for review
         // instead of retrying a stale snapshot or overwriting their completion/swap state.
@@ -321,18 +345,16 @@ export function PlanBuilderScreen() {
         toast.error(error.response.data?.error || 'This plan changed. Please review it and edit again.');
         return false;
       }
-      setTitle(lastSavedRef.current.title);
-      setMeals(lastSavedRef.current.meals);
-      if (lastSavedRef.current.weekEnd) {
-        setWeekEnd(lastSavedRef.current.weekEnd);
-        weekEndRef.current = lastSavedRef.current.weekEnd;
-      }
-      dirtyRef.current = false;
+      // Retain the user's food choices and custom text on a failed request so Retry can save
+      // them. Rolling back here used to erase edits made while the previous save was running.
+      pendingSaveRef.current = null;
+      dirtyRef.current = true;
       setSaveState('error');
-      toast.error(error?.response?.data?.error || "That didn't save — your last saved version was restored.");
+      toast.error(error?.response?.data?.error || "Couldn't save your changes. They are still here; use Retry save.");
       return false;
     } finally {
       saveInFlightRef.current = false;
+      if (selectionRef.current !== savingSelection) pendingSaveRef.current = null;
       if (pendingSaveRef.current !== null) {
         const queuedExtra = pendingSaveRef.current;
         pendingSaveRef.current = null;
@@ -362,21 +384,22 @@ export function PlanBuilderScreen() {
 
   function updateMeal(localId, patch) {
     markDirty(
-      meals.map((m) => {
+      mealsRef.current.map((m) => {
         if (m.localId !== localId) return m;
         if (
           publishedReadOnly &&
-          (!m.swapRequested || Object.keys(patch).some((key) => !['recipeId', 'customTitle', 'recipeOverride'].includes(key)))
+          (!m.swapRequested || Object.keys(patch).some((key) => !['recipeId', 'customTitle', 'foodSource', 'recipeOverride'].includes(key)))
         ) {
           return m;
         }
         const recipeChanged = patch.recipeId !== undefined && patch.recipeId !== m.recipeId;
         const titleChanged = patch.customTitle !== undefined && patch.customTitle !== m.customTitle;
         const overrideChanged = patch.recipeOverride !== undefined && patch.recipeOverride !== m.recipeOverride;
+        const sourceChanged = patch.foodSource !== undefined && patch.foodSource !== m.foodSource;
         const next = { ...m, ...patch };
         if (recipeChanged && patch.recipeOverride === undefined) next.recipeOverride = null;
         const hadMeal = Boolean(m.recipeId || (m.customTitle ?? '').trim() || m.recipeOverride);
-        if ((recipeChanged || titleChanged || overrideChanged) && hadMeal && m.swapRequested) {
+        if ((recipeChanged || titleChanged || overrideChanged || sourceChanged) && hadMeal && m.swapRequested) {
           if (next.swapOriginalTitle == null) {
             next.swapOriginalRecipeId = m.recipeId;
             next.swapOriginalCustomTitle = m.customTitle ?? '';
@@ -384,7 +407,7 @@ export function PlanBuilderScreen() {
             next.swapOriginalTitle = mealDisplayTitle(m, recipes);
           }
           next.pendingNotify = hasSwapReplacement(next);
-        } else if ((recipeChanged || titleChanged || overrideChanged) && !m.swapRequested) {
+        } else if ((recipeChanged || titleChanged || overrideChanged || sourceChanged) && !m.swapRequested) {
           // Ordinary plan editing (including a copied reusable week) is not a swap workflow.
           // Only a request initiated by the client may expose the "Notify client" action.
           next.pendingNotify = false;
@@ -443,7 +466,8 @@ export function PlanBuilderScreen() {
       setMeals(restored);
       return;
     }
-    toast.success('Client notified by email and in the app.');
+    setGridMealId(null);
+    toast.success('Meal swapped. The client update has been queued.');
   }
 
   function resetBuilder() {
@@ -524,7 +548,9 @@ export function PlanBuilderScreen() {
       toast.error('Keep at least one meal in a published plan, or use Delete plan.');
       return;
     }
-    if (await save({ published: true, expectedMealState: expectedMealStateRef.current })) {
+    const swapResolutions = mealSwapResolutions(mealsRef.current, recipes);
+    if (await save({ published: true, expectedMealState: expectedMealStateRef.current,
+      ...(swapResolutions.length ? { notifySwaps: true, swapResolutions } : {}) })) {
       toast.success('Published plan updated. Your client can see the saved changes.');
       finishPublishedEditing();
     }
@@ -546,14 +572,36 @@ export function PlanBuilderScreen() {
 
   function addMeal(date = activeDay) {
     if (!planDates.includes(date) || publishedReadOnly || editorBusy || !canManagePlan) return;
-    const meal = createBlankMeal(dayValueForDate(week, weekEnd, date));
+    setCustomMealDate(date);
+  }
+
+  function createCustomMeal({ date, ...values }) {
+    if (!planDates.includes(date) || publishedReadOnly || editorBusy || !canManagePlan) return;
+    if (plannerFoodExists(mealsRef.current, week, date, values.customMealType, null, values.customTitle)) {
+      toast.info('This food is already assigned to that meal and date.');
+      return;
+    }
+    if (plannerTimeOccupied(mealsRef.current,week,date,values.time)) {
+      toast.info('Choose a different time. The existing food at this time will be kept.');
+      return;
+    }
+    const meal = { ...createBlankMeal(dayValueForDate(week, weekEnd, date)), ...values, mealType: 'Custom', foodSource: 'manual' };
     markDirty([...mealsRef.current, meal]);
-    setGridMealId(meal.localId);
+    setCustomMealDate(null);
   }
 
   function removeMeal(localId) {
     if (publishedReadOnly || editorBusy) return;
-    markDirty(meals.filter((m) => m.localId !== localId));
+    markDirty(mealsRef.current.filter((m) => m.localId !== localId));
+  }
+
+  function openMealDetails(localId, options) {
+    const meal = mealsRef.current.find((item) => item.localId === localId);
+    if (!meal || editorBusy) return;
+    if (isPublished && meal.swapRequested && canManagePlan && !isEditingPublished) {
+      if (dirtyRef.current) { toast.info('Save or cancel your planner edits before reviewing this swap.'); return; }
+      swapReview.open(visiblePlan, meal, options);
+    } else setGridMealId(localId);
   }
 
   function handleDragStart(event) {
@@ -565,20 +613,28 @@ export function PlanBuilderScreen() {
     if (!recipes.some((recipe) => recipe._id === recipeId)) return;
     const result = assignPlannerFood({ meals: mealsRef.current, dates, allowedDates: planDates, week, weekEnd, recipeId, mealType, time, createMeal: createBlankMeal });
     if (result.added) markDirty(result.meals);
-    toast[result.added ? 'success' : 'info'](`Assigned to ${result.added} day(s).${result.skipped ? ' Occupied times were kept; open a meal to edit it.' : ''}`);
+    toast[result.added ? 'success' : 'info'](`Assigned to ${result.added} day(s).${result.skipped ? ' Duplicate foods or occupied times were kept. Choose another time for a different food.' : ''}`);
     return result;
   }
 
-  function assignFood({ recipeId, date, mealType, localId }) {
+  function assignFood({ recipeId, date, mealType, localId, onAssigned }) {
     if (!selectionReady || !planDates.includes(date) || editorBusy || deletingRef.current || clientPlansQuery.isLoading || clientPlansQuery.isError || missingLinkedPlan || !canManagePlan) return;
     if (!recipes.some((recipe) => recipe._id === recipeId)) return;
     if (localId) {
       const target = mealsRef.current.find((meal) => meal.localId === localId);
       if (!target || dateForMealDay(week, target.day) !== date || (publishedReadOnly && !target.swapRequested)) return;
-      updateMeal(localId, publishedReadOnly ? { recipeId, recipeOverride: null } : { recipeId, servings: 1, recipeOverride: null });
+      if ((target.recipeId || target.customTitle?.trim() || target.recipeOverride) && !target.swapRequested) {
+        toast.info('Food is already assigned. Open meal details to edit it.');
+        return;
+      }
+      if (publishedReadOnly && target.swapRequested) {
+        openMealDetails(localId, { initialRecipeId: recipeId, onAssigned });
+        return;
+      }
+      updateMeal(localId, publishedReadOnly ? { recipeId, foodSource: 'recipe', recipeOverride: null } : { recipeId, foodSource: 'recipe', servings: 1, recipeOverride: null });
       return;
     }
-    assignFoodDates({ recipeId, dates: [date], mealType, time: plannerTime(mealType) });
+    setFoodAssignment({ recipeId, date, mealType, time:nextPlannerTime(mealsRef.current,week,date,mealType), onAssigned });
   }
 
   function assignMovement(values) {
@@ -615,15 +671,19 @@ export function PlanBuilderScreen() {
   useEffect(() => {
     if (didScrollHighlightRef.current || !dayMeals.length || !highlightDay) return;
     const meal = dayMeals.find((item) => item.time === highlightTime);
-    if (meal) { setGridMealId(meal.localId); didScrollHighlightRef.current = true; }
-  }, [dayMeals, highlightDay, highlightTime]);
+    if (meal) {
+      if (isPublished && meal.swapRequested && canManagePlan && !isEditingPublished) openSwapReview(visiblePlan, meal);
+      else setGridMealId(meal.localId);
+      didScrollHighlightRef.current = true;
+    }
+  }, [dayMeals, highlightDay, highlightTime, isPublished, canManagePlan, isEditingPublished, visiblePlan, openSwapReview]);
 
   return (
-    <div className="portal-page">
-      <div className="portal-page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className={embedded ? 'min-w-0' : 'portal-page'}>
+      <div className={cn('mb-6 flex flex-wrap items-start justify-between gap-4', !embedded && 'portal-page-heading')}>
         <div>
-          <p className="text-muted-foreground">Weekly wellness schedule</p>
-          <h1 className="mt-1 text-3xl text-forest">Plan meals &amp; movement</h1>
+          {!embedded && <p className="text-muted-foreground">Weekly wellness schedule</p>}
+          {embedded ? <h2 className="text-xl font-semibold text-forest">Build their week</h2> : <h1 className="mt-1 text-3xl text-forest">Plan meals &amp; movement</h1>}
           <p className="mt-1 text-muted-foreground">
             Choose a client, then drag food and activities into their week.
           </p>
@@ -634,9 +694,10 @@ export function PlanBuilderScreen() {
               {SAVE_LABEL[saveState]}
             </span>
           )}
-          <Button asChild variant="outline" size="sm">
+          {saveState === 'error' && !publishedReadOnly && <Button type="button" variant="outline" size="sm" onClick={() => isEditingPublished ? savePublishedChanges() : save()}>Retry save</Button>}
+          {onOpenSaved ? <Button type="button" variant="outline" size="sm" disabled={isEditingPublished} onClick={onOpenSaved}>Use a saved plan</Button> : <Button asChild variant="outline" size="sm">
             <Link to={`/${companySlug}/app/saved-plans`}>Copy / saved plans</Link>
-          </Button>
+          </Button>}
           <DownloadPlanPdfButton planId={planId} />
           {!isPublished && ownsPlan && canPublish && !hasPermission(user, 'diet_plans.edit') && planId && <Button
             disabled={updatePlan.isPending}
@@ -708,8 +769,10 @@ export function PlanBuilderScreen() {
           sensors={sensors}
           collisionDetection={collisionDetection}
           modifiers={[snapCenterToCursor]}
-          measuring={{ droppable: { strategy: MeasuringStrategy.BeforeDragging } }}
-          autoScroll={false}
+          // Tabs keep the editor mounted while hidden. Re-measure when a drag
+          // starts and when targets resize, rather than freezing hidden/stale rects.
+          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+          autoScroll={{ threshold: { x: 0.15, y: 0.15 }, acceleration: 5 }}
           onDragStart={handleDragStart}
           onDragCancel={() => setDraggingRecipe(null)}
           onDragEnd={handleDragEnd}
@@ -720,6 +783,7 @@ export function PlanBuilderScreen() {
                 <p role="status" className="mb-4 rounded-lg bg-sage p-3 text-sm text-forest">
                   Editing a published plan. Your client keeps seeing the existing version until you Save changes.
                   Cancel editing discards these changes.
+                  Save or cancel before opening another plan or browsing the other tabs.
                 </p>
               )}
               <div className={cn('grid grid-cols-1 gap-3 border-b border-line pb-5 min-[650px]:grid-cols-4', isAdmin && 'min-[900px]:grid-cols-5')}>
@@ -727,7 +791,7 @@ export function PlanBuilderScreen() {
                   Client
                   <Select
                     value={clientId || undefined}
-                    disabled={isEditingPublished || editorBusy}
+                    disabled={isEditingPublished || editorBusy || saveState === 'saving'}
                     onValueChange={(nextClientId) => {
                       clearLinkedSelection();
                       setClientId(nextClientId);
@@ -753,7 +817,7 @@ export function PlanBuilderScreen() {
                 {isAdmin && (
                   <label className="block text-xs font-bold text-muted-foreground">
                     Dietitian
-                    <Select value={dietitianId} onValueChange={setDietitianId} disabled={Boolean(planId)}>
+                    <Select value={dietitianId} onValueChange={setDietitianId} disabled={Boolean(planId) || saveState === 'saving'}>
                       <SelectTrigger className="mt-1.5 w-full">
                         <SelectValue placeholder="Choose a dietitian" />
                       </SelectTrigger>
@@ -772,7 +836,7 @@ export function PlanBuilderScreen() {
                   <Input
                     type="date"
                     value={week}
-                    disabled={isEditingPublished || editorBusy}
+                    disabled={isEditingPublished || editorBusy || saveState === 'saving'}
                     onChange={(e) => {
                       const next = e.target.value;
                       clearLinkedSelection();
@@ -789,7 +853,7 @@ export function PlanBuilderScreen() {
                   <Input
                     type="date"
                     value={weekEnd}
-                    disabled={isEditingPublished || editorBusy}
+                    disabled={isEditingPublished || editorBusy || saveState === 'saving'}
                     min={week}
                     max={week ? addCalendarDays(week, MAX_PLAN_DAYS - 1) : undefined}
                     onChange={(e) => {
@@ -834,7 +898,7 @@ export function PlanBuilderScreen() {
               busy={editorBusy || clientPlansQuery.isLoading || clientPlansQuery.isError || missingLinkedPlan}
               recipesLoading={recipesQuery.isLoading} recipesError={recipesQuery.isError} onRetryRecipes={() => recipesQuery.refetch()}
               canAssignFood={canManagePlan && !publishedReadOnly} allowSwaps={canManagePlan && hasOpenSwap}
-              onAssignFood={assignFood} onAssignFoodDates={assignFoodDates} onAssignActivity={assignMovement} onEditMeal={setGridMealId} onAddMeal={addMeal} />
+              onAssignFood={assignFood} onAssignFoodDates={assignFoodDates} onAssignActivity={assignMovement} onEditMeal={openMealDetails} onAddMeal={addMeal} />
           </div>
           <DragOverlay modifiers={[snapCenterToCursor]} dropAnimation={null} zIndex={80}>
             {draggingRecipe ? <RecipeDragPreview recipe={draggingRecipe} className="cursor-grabbing" /> : null}
@@ -844,6 +908,15 @@ export function PlanBuilderScreen() {
 
       {activityDrop && activityDrop.selectionKey===clientId+'|'+week+'|'+weekEnd && <AssignActivityDialog
         activity={activityDrop.activity} client={clientId} dates={planDates} initialDate={activityDrop.date} initialDates={activityDrop.dates} onAssigned={activityDrop.onAssigned} onClose={() => setActivityDrop(null)} />}
+      {customMealDate && <CustomMealDialog dates={planDates} initialDate={customMealDate} initialTime={nextPlannerTime(meals,week,customMealDate,'Custom','10:30 AM')} disabled={editorBusy || publishedReadOnly} onCreate={createCustomMeal} onClose={() => setCustomMealDate(null)} />}
+      {foodAssignment && <MultiDateMealDialog key={`${foodAssignment.recipeId}|${foodAssignment.date}`} dates={planDates} initialDate={foodAssignment.date} recipeTitle={recipes.find((recipe) => recipe._id === foodAssignment.recipeId)?.title} mealType={foodAssignment.mealType} time={foodAssignment.time} disabled={editorBusy || publishedReadOnly} onClose={() => setFoodAssignment(null)} onApply={(dates,time) => {
+        const result = assignFoodDates({ ...foodAssignment, dates, time });
+        if (result?.added) { foodAssignment.onAssigned?.(); setFoodAssignment(null); }
+      }} />}
+      {swapReview.review && <MealSwapReviewDialog key={`${swapReview.review.planId}|${swapReview.review.mealIndex}|${swapReview.review.expectedUpdatedAt}|${swapReview.review.initialRecipeId || ''}`}
+        review={swapReview.review} recipes={recipes} canBrowseRecipes={hasPermission(user, 'recipes.view')}
+        loading={recipesQuery.isLoading} error={recipesQuery.isError} onRetry={() => recipesQuery.refetch()}
+        busy={swapReview.busy} onClose={swapReview.close} onSubmit={swapReview.submit} />}
       <Dialog open={Boolean(gridMealId && meals.some((meal) => meal.localId===gridMealId))} onOpenChange={(open) => { if (!open) setGridMealId(null); }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl"><DialogHeader><DialogTitle>Meal details</DialogTitle><DialogDescription>Adjust timing, portions, notes and recipe choices for this meal.</DialogDescription></DialogHeader>
           {meals.filter((meal) => meal.localId===gridMealId).map((meal) => <ScheduleRow key={meal.localId} meal={meal} recipes={recipes} weekStart={week} weekEnd={weekEnd}

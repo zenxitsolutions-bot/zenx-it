@@ -79,6 +79,9 @@ CREATE TABLE IF NOT EXISTS program_plans (
   company_id VARCHAR(36) NOT NULL,
   name VARCHAR(255) NOT NULL,
   description TEXT NULL,
+  -- Defaults copied at enrolment; later catalog edits never reprice existing client bills.
+  amount DECIMAL(12, 2) NULL,
+  duration VARCHAR(50) NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -303,6 +306,26 @@ CREATE TABLE IF NOT EXISTS plans (
 -- application code. This can't be a CHECK constraint: MySQL rejects a CHECK on a column that
 -- also carries an FK with a SET NULL/CASCADE/SET DEFAULT referential action (errno 3823), and
 -- fk_plan_meals_recipe below is ON DELETE SET NULL — see the trigger pair after this table.
+-- Reusable schedules are independent snapshots: editing a template never edits a client's diet.
+CREATE TABLE IF NOT EXISTS plan_templates (
+  id VARCHAR(36) PRIMARY KEY,
+  company_id VARCHAR(36) NOT NULL,
+  created_by VARCHAR(36) NULL,
+  source_plan_id VARCHAR(36) NULL,
+  title VARCHAR(255) NOT NULL,
+  week DATE NOT NULL,
+  week_end DATE NOT NULL,
+  meals_json JSON NOT NULL,
+  activities_json JSON NULL,
+  version INT NOT NULL DEFAULT 1,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  UNIQUE KEY idx_plan_template_source (source_plan_id),
+  KEY idx_plan_template_company (company_id, updated_at),
+  CONSTRAINT fk_plan_template_author FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_plan_template_source FOREIGN KEY (source_plan_id) REFERENCES plans(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS plan_meals (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   plan_id VARCHAR(36) NOT NULL,
@@ -314,6 +337,7 @@ CREATE TABLE IF NOT EXISTS plan_meals (
   custom_title VARCHAR(255) NULL,
   completed BOOLEAN NOT NULL DEFAULT FALSE,
   swap_requested BOOLEAN NOT NULL DEFAULT FALSE,
+  swap_resolved_at DATETIME(3) NULL,
   notes TEXT NULL,
   servings DECIMAL(6, 2) NOT NULL DEFAULT 1,
   -- Per-plan snapshot of a catalog recipe edited while assigning it to a client.
@@ -767,6 +791,7 @@ CREATE TABLE IF NOT EXISTS wellness_activities (
 CREATE TABLE IF NOT EXISTS wellness_activity_assignments (
  id VARCHAR(36) PRIMARY KEY, company_id VARCHAR(36) NOT NULL, client_id VARCHAR(36) NOT NULL,
  assigned_by VARCHAR(36) NOT NULL, activity_id VARCHAR(36) NOT NULL,
+ plan_id VARCHAR(36) NULL,
  activity_date DATE NOT NULL, activity_time TIME NOT NULL, snapshot JSON NOT NULL,
  target INT NOT NULL, sets INT NOT NULL DEFAULT 1, notes TEXT,
  status ENUM('planned','completed','skipped','uncomfortable') NOT NULL DEFAULT 'planned', feedback TEXT,
@@ -774,6 +799,8 @@ CREATE TABLE IF NOT EXISTS wellness_activity_assignments (
  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
  UNIQUE KEY idx_activity_assignment_unique (company_id,client_id,activity_id,activity_date,activity_time),
  KEY idx_activity_assignment_client_date (company_id,client_id,activity_date),
+ KEY idx_activity_assignment_plan (plan_id),
+ CONSTRAINT fk_activity_assignment_plan FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE,
  CONSTRAINT fk_activity_assignment_client FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
  CONSTRAINT fk_activity_assignment_activity FOREIGN KEY (activity_id) REFERENCES wellness_activities(id)
 ) ENGINE=InnoDB;

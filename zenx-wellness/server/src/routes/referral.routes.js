@@ -31,10 +31,12 @@ referralRouter.get('/', asyncHandler(async (req, res) => {
 }));
 referralRouter.put('/settings', validate(settingsSchema), asyncHandler(async (req, res) => {
   staff(req, 'referrals.manage');
-  if (req.user.role !== 'admin') throw ApiError.forbidden('Only administrators can change the referral programme');
+  const companyId = req.user.companyId;
   await withAccountAccessTransaction(req.user.id, null, async ({ actor, conn }) => {
-    if (actor.role !== 'admin') throw ApiError.forbidden();
-    assertPermission({ user: actor }, 'referrals.manage');
+    // Apply the same persisted grant to either staff role, after the shared
+    // account/permission lock. A stale session cannot follow a tenant move.
+    if (actor.companyId !== companyId) throw ApiError.forbidden();
+    staff({ user: actor }, 'referrals.manage');
     const s = req.body;
     await conn.query(`INSERT INTO referral_settings (company_id,enabled,currency,referrer_minor,friend_minor,minimum_minor,updated_by)
       VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled),currency=VALUES(currency),

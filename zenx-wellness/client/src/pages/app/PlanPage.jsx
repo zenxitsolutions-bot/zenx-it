@@ -1,5 +1,5 @@
-import { PlanBuilderScreen } from '@/components/portal/dietitian/PlanBuilderScreen';
+import { WeeklyPlannerWorkspace } from '@/components/portal/dietitian/WeeklyPlannerWorkspace';
 
 export function PlanPage() {
-  return <PlanBuilderScreen />;
+  return <WeeklyPlannerWorkspace />;
 }

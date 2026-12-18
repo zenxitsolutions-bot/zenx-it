@@ -20,6 +20,7 @@ import { hydrateUserPermissions, hydrateManyUserPermissions, assertCanManageAcco
 import { assertPermission } from '../middleware/permissions.js';
 import { revokeAccountSessions } from '../models/AuthSession.js';
 import { findProgramPlanById } from '../models/ProgramPlan.js';
+import { membershipEnrollment } from '../lib/membershipEnrollment.js';
 
 // A blank controlled-form field arrives as '' (see the optionalPhone/optionalAddress union in
 // user.schema.js) — treated as "clear this field," not "set it to the literal empty string."
@@ -40,6 +41,7 @@ async function assertProgramPlanAssignment(req, programPlanId, conn) {
   if (!programPlanId) return;
   const plan = await findProgramPlanById(programPlanId, conn);
   if (!plan || plan.companyId !== req.user.companyId) throw ApiError.badRequest('Invalid program package');
+  return plan;
 }
 
 export const listUsers = asyncHandler(async (req, res) => {
@@ -209,7 +211,7 @@ export const createUser = asyncHandler(async (req, res) => {
     joinedOn = null,
     assignedDietitian: requestedDietitian = null,
     programPlan = null,
-    planDuration = null,
+    planDuration,
     dietPreference = null,
     allergies = null,
     timezone,
@@ -224,7 +226,12 @@ export const createUser = asyncHandler(async (req, res) => {
     assertPermission(req, capability);
     if (req.user.role === 'dietitian' && requestedDietitian && requestedDietitian !== req.user.id) throw ApiError.forbidden('New clients must be assigned to you');
     const assignedDietitian = req.user.role === 'dietitian' ? req.user.id : requestedDietitian;
-    if (role === 'client' && (programPlan || planDuration)) await assertProgramPlanAssignment(req, programPlan, conn);
+    const membership = role === 'client' && (programPlan || planDuration)
+      ? await assertProgramPlanAssignment(req, programPlan, conn) : null;
+    const enrollment = membershipEnrollment(role === 'client' ? membership : null, {
+      planDuration, billing: req.body.billing,
+      canManagePayments: role === 'client' && hasPermission(req.user, 'payments.manage'),
+    });
     await assertEmailAvailable(email, null, conn);
 
     if (assignedDietitian) {
@@ -245,8 +252,8 @@ export const createUser = asyncHandler(async (req, res) => {
       joinedOn: role === 'dietitian' ? joinedOn : null,
       assignedDietitian: role === 'client' ? assignedDietitian : null,
       programPlan: role === 'client' ? programPlan : null,
-      planDuration: role === 'client' ? planDuration : null,
-      planStartedOn: role === 'client' && (programPlan || planDuration) ? todayCalendarDate() : null,
+      planDuration: role === 'client' ? enrollment.planDuration : null,
+      planStartedOn: role === 'client' && (programPlan || enrollment.planDuration) ? todayCalendarDate() : null,
       dietPreference: role === 'client' ? dietPreference : null,
       allergies: role === 'client' ? allergies : null,
       timezone,
@@ -257,7 +264,7 @@ export const createUser = asyncHandler(async (req, res) => {
       companySlug: req.user.companySlug,
     }, conn);
     await assignInitialPermissions(req.user, created, conn);
-    await createBillingSetup(req, created, req.body.billing, conn);
+    await createBillingSetup(req, created, enrollment.billing, conn);
     return created;
   });
 

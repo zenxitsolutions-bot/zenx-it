@@ -2,7 +2,6 @@ import { ClipboardList, Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -11,17 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCreateProgramPlan, useUpdateProgramPlan } from '@/hooks/useProgramPlans';
-
-const schema = z.object({
-  name: z.string().min(1, 'Enter a name'),
-  description: z.string().optional(),
-  active: z.enum(['true', 'false']),
-});
-
-function toFormValues(plan) {
-  if (!plan) return { name: '', description: '', active: 'true' };
-  return { name: plan.name, description: plan.description ?? '', active: plan.active ? 'true' : 'false' };
-}
+import { membershipPlanFormSchema, membershipPlanFormValues, membershipPlanPayload } from '@/lib/membershipPlan';
+import { MembershipPlanPricingFields } from './MembershipPlanPricingFields';
 
 // plan: null (create) | a plan object (edit)
 export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
@@ -30,14 +20,14 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
   const updatePlan = useUpdateProgramPlan();
   const isSaving = createPlan.isPending || updatePlan.isPending;
 
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: toFormValues(plan) });
+  const form = useForm({ resolver: zodResolver(membershipPlanFormSchema), defaultValues: membershipPlanFormValues(plan) });
 
   useEffect(() => {
-    if (open) form.reset(toFormValues(plan));
+    if (open) form.reset(membershipPlanFormValues(plan));
   }, [open, plan, form]);
 
   function onSubmit(values) {
-    const payload = { name: values.name, description: values.description || undefined };
+    const payload = membershipPlanPayload(values);
     const mutation = isEdit ? updatePlan : createPlan;
     const mutateArgs = isEdit ? { planId: plan._id, ...payload, active: values.active === 'true' } : payload;
 
@@ -59,7 +49,7 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
           <DialogDescription>Define a membership your team can enrol clients in.</DialogDescription>
         </DialogHeader>
 
-        <div className="membership-plan-form-layout"><aside><span className="section-kicker">MEMBERSHIP DETAILS</span><h3>A clear starting point.</h3><p>Choose a simple name and describe what the membership offers.</p><p>Meals and activities are assigned separately in the weekly plan builder.</p></aside>
+        <div className="membership-plan-form-layout"><aside><span className="section-kicker">MEMBERSHIP DETAILS</span><h3>A clear starting point.</h3><p>Choose the name, default amount and duration for this membership.</p><p>Your team can edit the amount and duration when enrolling a client. Existing client fees stay unchanged when you edit these defaults.</p></aside>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4">
             <FormField
@@ -88,6 +78,7 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
                 </FormItem>
               )}
             />
+            <MembershipPlanPricingFields form={form} disabled={isSaving} />
             {isEdit && (
               <FormField
                 control={form.control}
@@ -112,7 +103,7 @@ export function ProgramPlanFormDialog({ open, onOpenChange, plan }) {
               />
             )}
 
-            <Button type="submit" disabled={isSaving} className="mt-1 w-full rounded-full bg-coral text-white hover:bg-coral/90">
+            <Button type="submit" disabled={isSaving} className="mt-1 w-full rounded-full">
               <Check size={16} aria-hidden="true" />
               {isSaving ? 'Saving…' : isEdit ? 'Save changes' : 'Create plan'}
             </Button>

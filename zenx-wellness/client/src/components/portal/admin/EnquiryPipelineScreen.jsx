@@ -19,6 +19,7 @@ import { AddEnquiryDialog } from './AddEnquiryDialog';
 import { EnquiryList } from './EnquiryList';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission, mayChangeEnquiryStatus } from '@/lib/permissions';
+import { DateRangeFilter } from '../shared/DateRangeFilter';
 
 const COLUMNS = Object.keys(STATUS_LABEL).map((status) => ({ status, label: STATUS_LABEL[status] }));
 
@@ -39,7 +40,9 @@ const DIALOG_FOR_STATUS = {
 export function EnquiryPipelineScreen() {
   const { user } = useAuth();
   const canManage = hasPermission(user, 'enquiries.manage');
-  const { data, isLoading, isError, refetch } = useEnquiries();
+  const [range,setRange] = useState({from:'',to:''});
+  const [page,setPage] = useState(1);
+  const { data, isLoading, isError, refetch } = useEnquiries({from:range.from || undefined,to:range.to || undefined,page});
   const updateEnquiry = useUpdateEnquiry();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor));
 
@@ -103,6 +106,8 @@ export function EnquiryPipelineScreen() {
       </div>
 
       <EnquiryWorkspaceToolbar view={view} onViewChange={setView} search={search} onSearchChange={setSearch} count={displayed.length} loading={isLoading} />
+      <div className="my-4"><DateRangeFilter value={range} onChange={(value) => {setRange(value);setPage(1);}} description="Filter by enquiry received date, including both selected dates. Clear dates to see all enquiries." /></div>
+      {data?.pages > 1 && <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Page {data.page} of {data.pages} · {data.total} enquiries in this range</span><div className="flex gap-2"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page-1)}>Previous</Button><Button variant="outline" disabled={page >= data.pages} onClick={() => setPage(page+1)}>Next</Button></div></div>}
 
 
       {isLoading ? (
@@ -120,8 +125,8 @@ export function EnquiryPipelineScreen() {
       ) : enquiries.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title="No enquiries yet"
-          description="New consultation requests from the website will show up here — or add one yourself."
+          title={range.from || range.to ? 'No enquiries in this date range' : 'No enquiries yet'}
+          description={range.from || range.to ? 'Choose another range or clear the dates.' : 'New consultation requests from the website will show up here — or add one yourself.'}
           action={canManage &&
             <Button onClick={() => setCreateOpen(true)} className="rounded-full bg-coral text-white hover:bg-coral/90">
               <Plus className="size-4" aria-hidden="true" />

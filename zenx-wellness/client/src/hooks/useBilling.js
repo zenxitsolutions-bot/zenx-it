@@ -16,6 +16,7 @@ export function useBilling(clientId) {
   });
   return { ...query, save: mutation.mutateAsync, saving: mutation.isPending };
 }
-export function useBillingOverview() {
-  return useQuery({ queryKey: ['billing-overview'], queryFn: getBillingOverview, refetchInterval: 30000 });
+export function useBillingOverview(params = {}) {
+  return useQuery({ queryKey: ['billing-overview',params], queryFn: () => getBillingOverview(params), refetchInterval: 30000,
+    enabled: !params.from || !params.to || params.from <= params.to });
 }

@@ -61,7 +61,7 @@ function toFormValues(recipe) {
   };
 }
 
-export function PlanMealRecipeDialog({ open, onOpenChange, recipe, override, onSave }) {
+export function PlanMealRecipeDialog({ open, onOpenChange, recipe, override, onSave, contextLabel = 'this client' }) {
   const current = mergeRecipeWithOverride(recipe, override) ?? recipe;
   const form = useForm({ resolver: zodResolver(schema), defaultValues: toFormValues(current) });
 
@@ -98,7 +98,7 @@ export function PlanMealRecipeDialog({ open, onOpenChange, recipe, override, onS
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Edit recipe for this client</DialogTitle>
+          <DialogTitle>Edit recipe for {contextLabel}</DialogTitle>
           <DialogDescription>
             Changes apply only to this weekly plan. They are not saved to the shared recipe library.
             If you save this week for reuse, the edited version is kept on that saved plan.
@@ -193,7 +193,7 @@ export function PlanMealRecipeDialog({ open, onOpenChange, recipe, override, onS
 
             <FormField control={form.control} name="healthNotes" render={({ field }) => (
               <FormItem>
-                <FormLabel>Notes for this client</FormLabel>
+                <FormLabel>Notes for {contextLabel}</FormLabel>
                 <FormControl><Textarea rows={2} {...field} /></FormControl>
                 <FormMessage />
               </FormItem>

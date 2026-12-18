@@ -1,13 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   listPlansRequest,
+  clientPlanOverviewRequest,
+  listPlanTemplatesRequest,
+  savePlanTemplateRequest,
+  assignSavedPlanRequest,
   createPlanRequest,
   updatePlanRequest,
+  resolveMealSwapRequest,
   deletePlanRequest,
   updateMealStatusRequest,
   downloadPlanPdfRequest,
 } from '../api/plans.api';
 import { pickCurrentPlan } from '../lib/clientPortal';
+
+export function useClientPlanOverview(enabled = true) {
+  return useQuery({
+    queryKey: ['plans', 'client-overview'],
+    queryFn: clientPlanOverviewRequest,
+    enabled,
+  });
+}
 
 // Plans are returned sorted by week desc. pickCurrentPlan prefers the week that contains today
 // so a future draft does not hide this week's meals from the client.
@@ -85,7 +98,21 @@ export function useUpdatePlan() {
 export function useSavedPlans() {
   return useQuery({
     queryKey: ['plans', 'library'],
-    queryFn: () => listPlansRequest({ reusable: true }),
+    queryFn: listPlanTemplatesRequest,
+  });
+}
+
+export function useSavePlanTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: savePlanTemplateRequest,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['plans'] }),
+  });
+}
+
+export function useAssignSavedPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: assignSavedPlanRequest,
+    onSuccess: () => Promise.all(['plans', 'activity-assignments', 'notifications', 'insights'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   });
 }
 
@@ -97,5 +124,14 @@ export function useDeletePlan() {
       queryClient.invalidateQueries({ queryKey: ['plans'] });
       queryClient.invalidateQueries({ queryKey: ['insights'] });
     },
+  });
+}
+
+export function useResolveMealSwap() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId, mealIndex, ...payload }) => resolveMealSwapRequest(planId, mealIndex, payload),
+    onSuccess: () => Promise.all(['plans', 'insights', 'notifications'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+    onError: (error) => error.response?.status === 409 && queryClient.invalidateQueries({ queryKey: ['plans'] }),
   });
 }

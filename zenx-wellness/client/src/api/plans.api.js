@@ -3,9 +3,19 @@ import { axiosClient } from './axiosClient';
 // params: { client?, week? } — omitted for "my own plans" (client role, server auto-scopes).
 export const listPlansRequest = (params) => axiosClient.get('/plans', { params }).then((r) => r.data);
 
+export const clientPlanOverviewRequest = () => axiosClient.get('/plans/overview').then((r) => r.data);
+export const listPlanTemplatesRequest = () => axiosClient.get('/plan-templates').then((r) => r.data);
+export const savePlanTemplateRequest = ({ templateId, ...payload }) => templateId
+  ? axiosClient.patch(`/plan-templates/${templateId}`, payload).then((r) => r.data)
+  : axiosClient.post('/plan-templates', payload).then((r) => r.data);
+export const assignSavedPlanRequest = (payload) => axiosClient.post('/plan-templates/assign', payload).then((r) => r.data);
+
 export const createPlanRequest = (payload) => axiosClient.post('/plans', payload).then((r) => r.data);
 
 export const updatePlanRequest = (planId, payload) => axiosClient.patch(`/plans/${planId}`, payload).then((r) => r.data);
+
+export const resolveMealSwapRequest = (planId, mealIndex, payload) =>
+  axiosClient.post(`/plans/${planId}/meals/${mealIndex}/swap`, payload).then((r) => r.data);
 
 export const deletePlanRequest = (planId) => axiosClient.delete(`/plans/${planId}`);
 
