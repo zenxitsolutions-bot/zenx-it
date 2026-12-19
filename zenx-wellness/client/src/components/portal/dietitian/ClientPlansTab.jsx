@@ -27,14 +27,14 @@ export function ClientPlansTab({ onEditingChange, onBusyChange }) {
   const today = toLocalCalendarDate();
   const clients = query.data ?? [];
   const term = search.trim().toLocaleLowerCase();
-  const matchingClients = clients.filter((client) => [client.name, client.programPlan?.name, ...(client.plans ?? []).map((plan) => plan.title)].some((value) => value?.toLocaleLowerCase().includes(term)));
+  const matchingClients = clients.filter((client) => [client.name, client.programPlan?.name, ...assignedPlansForWeek(client.plans, week).map((plan) => plan.title)].some((value) => value?.toLocaleLowerCase().includes(term)));
   const planned = matchingClients.filter((client) => assignedPlansForWeek(client.plans, week).length > 0).length;
   const visibleClients = matchingClients.filter((client) => assignmentFilter === 'all'
     || (assignedPlansForWeek(client.plans, week).length > 0) === (assignmentFilter === 'assigned'));
   const totalPages = Math.max(1, Math.ceil(visibleClients.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageClients = visibleClients.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  function changeWeek(next) { setWeek(next); setPage(1); }
+  function changeWeek(next) { setWeek(calendarWeekStart(next || today)); setPage(1); }
   function clearFilters() { setSearch(''); setAssignmentFilter('all'); changeWeek(calendarWeekStart()); }
   function assignSavedPlan(template, clientId, selectedWeek) {
     if (!clients.some((client) => client._id === clientId)) return;
@@ -49,17 +49,17 @@ export function ClientPlansTab({ onEditingChange, onBusyChange }) {
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-xl font-semibold text-forest">Client plans at a glance</h2><p className="mt-1 text-sm text-muted-foreground">A compact view of memberships, weight and assigned weeks.</p></div>
+      <div><h2 className="text-xl font-semibold text-forest">Client plans at a glance</h2><p className="mt-1 text-sm text-muted-foreground">Memberships, weight and one diet for the selected week.</p></div>
       {!query.isLoading && !query.isError && <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted-foreground">{clients.length} {clients.length === 1 ? 'client' : 'clients'}</span>}
     </div>
     <section aria-label="Filter client plans" className="rounded-card border border-line bg-card p-3.5 shadow-soft">
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-0 flex-1 basis-64 text-xs font-semibold text-muted-foreground">Search clients or plans<div className="relative mt-1.5"><Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3 size-4 text-muted-foreground" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Client, membership or weekly plan" className="pl-10" /></div></label>
-        <label className="min-w-0 flex-1 basis-40 text-xs font-semibold text-muted-foreground sm:max-w-44">Week of<Input type="date" value={week} onChange={(event) => changeWeek(event.target.value ? calendarWeekStart(event.target.value) : '')} className="mt-1.5" /></label>
-        <div className="flex gap-2"><Button variant={week === calendarWeekStart(today) ? 'default' : 'outline'} aria-pressed={week === calendarWeekStart(today)} onClick={() => changeWeek(calendarWeekStart(today))}>This week</Button><Button variant={week ? 'outline' : 'default'} aria-pressed={!week} onClick={() => changeWeek('')}>All weeks</Button></div>
+        <label className="min-w-0 flex-1 basis-40 text-xs font-semibold text-muted-foreground sm:max-w-44">Week of<Input type="date" value={week} onChange={(event) => changeWeek(event.target.value)} className="mt-1.5" /></label>
+        <Button variant={week === calendarWeekStart(today) ? 'default' : 'outline'} aria-pressed={week === calendarWeekStart(today)} onClick={() => changeWeek(today)}>This week</Button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Client assignment status">{[['all', 'All clients', matchingClients.length], ['assigned', 'Has plan', planned], ['unassigned', 'Needs plan', matchingClients.length - planned]].map(([value, label, count]) => <Button key={value} size="sm" variant={assignmentFilter === value ? 'secondary' : 'ghost'} aria-pressed={assignmentFilter === value} onClick={() => { setAssignmentFilter(value); setPage(1); }}>{label}<span className="ml-1 rounded-full bg-mist px-1.5 py-0.5 text-[11px] text-muted-foreground">{count}</span></Button>)}</div>
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-3.5 shrink-0" />{week ? `${formatCalendarDate(week)} – ${formatCalendarDate(addCalendarDays(week, 6))}` : 'All assigned weeks'}</p></div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Client assignment status">{[['all', 'All clients', matchingClients.length], ['assigned', 'Assigned', planned], ['unassigned', 'Not assigned', matchingClients.length - planned]].map(([value, label, count]) => <Button key={value} size="sm" variant={assignmentFilter === value ? 'secondary' : 'ghost'} aria-pressed={assignmentFilter === value} onClick={() => { setAssignmentFilter(value); setPage(1); }}>{label}<span className="ml-1 rounded-full bg-mist px-1.5 py-0.5 text-[11px] text-muted-foreground">{count}</span></Button>)}</div>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-3.5 shrink-0" />{formatCalendarDate(week)} – {formatCalendarDate(addCalendarDays(week, 6))}</p></div>
     </section>
     {query.isLoading ? <div role="status" aria-label="Loading client plans" className="grid gap-3" style={GRID_STYLE}>{[0,1,2,3].map((key) => <Skeleton key={key} className="h-64 w-full" />)}</div>
       : query.isError ? <div role="alert" className="rounded-card border border-line bg-card p-6"><p className="font-semibold text-forest">We couldn’t load the client plans.</p><p className="mt-1 text-sm text-muted-foreground">Try again to get their latest memberships and assignments.</p><Button variant="outline" className="mt-4" onClick={() => query.refetch()}>Try again</Button></div>

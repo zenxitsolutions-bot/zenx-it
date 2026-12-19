@@ -9,7 +9,7 @@ export async function clientPlanOverview({ companyId, dietitianId }) {
   const params = [companyId];
   if (dietitianId) { where.push('u.assigned_dietitian_id = ?'); params.push(dietitianId); }
   const [clients] = await pool.query(
-    `SELECT u.id, u.name, u.account_status, u.assigned_dietitian_id,
+    `SELECT u.id, u.name, u.account_status, u.assigned_dietitian_id, u.timezone, u.detected_timezone,
        u.program_plan_id, pp.name AS program_plan_name, u.plan_duration,
        DATE_FORMAT(u.plan_started_on, '%Y-%m-%d') AS plan_started_on,
        latest.weight, DATE_FORMAT(latest.date, '%Y-%m-%d') AS weight_date
@@ -45,6 +45,7 @@ export async function clientPlanOverview({ companyId, dietitianId }) {
   return clients.map((client) => ({
     _id: client.id, name: client.name, accountStatus: client.account_status,
     assignedDietitian: client.assigned_dietitian_id,
+    timezone: client.timezone, detectedTimezone: client.detected_timezone ?? null,
     programPlan: client.program_plan_id ? { _id: client.program_plan_id, name: client.program_plan_name } : null,
     planDuration: client.plan_duration, planStartedOn: client.plan_started_on,
     planEndDate: planEndDate(client.plan_started_on, client.plan_duration),

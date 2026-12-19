@@ -10,7 +10,7 @@ import { savedActivityConflictFromError, keepExistingSavedActivity, savedActivit
 export function useSavedDietActions({ user, mode, clientId, templateRef, form, meals, activities, week, weekEnd,
   outsideMeals, outsideActivities, canEditActivities, activityPublishBlocked, clientPlansQuery, conflict, conflicts, replaceConfirmed,
   setReplaceConfirmed, canEdit, canPublish, assignmentComplete, dietitiansQuery, acknowledge, setPublishedPlan, changeActivities,
-  onSaved, onPublished }) {
+  onSaved, onPublished, publicationDate }) {
   const save = useSavePlanTemplate();
   const assign = useAssignSavedPlan();
   const [activityConflict, setActivityConflict] = useState(null);
@@ -55,6 +55,8 @@ export function useSavedDietActions({ user, mode, clientId, templateRef, form, m
   });
   const publishDiet = form.handleSubmit(async (values) => {
     if (mode !== 'assign' || !canPublish || busy || !clientId || assignmentComplete) return;
+    const dateStatus = publicationDate.check({ week: values.start, weekEnd });
+    if (dateStatus.blocked) { toast.error(dateStatus.reason); return; }
     setActivityConflict(null);
     if (activityPublishBlocked) { toast.error('Activity management permission is needed to publish this plan with activities.'); return; }
     if (clientPlansQuery.isLoading || clientPlansQuery.isFetching || clientPlansQuery.isError) {

@@ -68,6 +68,7 @@ export const createPlanSchema = z
     weekEnd: calendarDate,
     meals: z.array(mealSlot).optional(),
     reusable: z.boolean().optional(),
+    published: z.boolean().optional(),
   })
   .refine((data) => data.weekEnd >= data.week, {
     message: 'End date cannot be before the start date',

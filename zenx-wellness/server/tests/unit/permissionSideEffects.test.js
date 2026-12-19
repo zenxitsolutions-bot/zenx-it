@@ -41,7 +41,10 @@ test('publishing can be granted without permission to edit draft content', async
   let published = true;
   const writes = [];
   async function query(sql, params) {
-    if (sql.includes('FROM plans p')) return [[{ id: 'record', client_id: 'client', dietitian_id: 'staff', published, week: '2026-09-21', week_end: '2026-09-27' }]];
+    if (sql.includes('FROM plans p')) return [[{ id: 'record', client_id: 'client', dietitian_id: 'staff', published, week: '2099-09-21', week_end: '2099-09-27' }]];
+    if (sql === 'SELECT id FROM users WHERE id=? FOR UPDATE') return [[{ id: 'client' }]];
+    if (sql.startsWith('SELECT client_id,published,updated_at,')) return [[{ client_id: 'client', published, week: '2099-09-21', week_end: '2099-09-27' }]];
+    if (sql.startsWith('SELECT timezone, detected_timezone AS detectedTimezone')) return [[{ timezone: 'UTC' }]];
     if (sql.includes('FROM plan_meals pm')) return [[]];
     if (sql.includes('FROM users u')) return [[{ id: 'staff', company_id: 'company', role: 'dietitian' }]];
     if (sql.startsWith('UPDATE plans SET published = ?')) { published = params[0]; writes.push(sql); return [{ affectedRows: 1 }]; }
@@ -73,6 +76,10 @@ test('draft-only editing/deletion cannot race a concurrent publisher', async (t)
     if (sql === 'SELECT id FROM users WHERE id=? FOR UPDATE') return [[{ id: 'client' }]];
     if (sql.startsWith('SELECT id FROM wellness_activity_assignments')) return [[]];
     if (sql === 'SELECT published FROM plans WHERE id = ? FOR UPDATE') { activity.push('locked-read'); return [[{ published: publishedAfterLookup }]]; }
+    if (sql.startsWith('SELECT client_id,published,updated_at,')) {
+      activity.push('locked-read');
+      return [[{ client_id: 'client', published: publishedAfterLookup, week: '2026-09-21', week_end: '2026-09-27' }]];
+    }
     if (sql.startsWith('UPDATE plans SET title')) { activity.push('update'); return [{ affectedRows: 1 }]; }
     if (sql === 'DELETE FROM plans WHERE id = ? AND published = 0') { activity.push('conditional-delete'); return [{ affectedRows: publishedAfterLookup ? 0 : 1 }]; }
     throw new Error('Unexpected query in draft-race fixture');

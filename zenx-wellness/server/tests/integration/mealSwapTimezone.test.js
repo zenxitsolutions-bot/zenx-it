@@ -41,8 +41,9 @@ async function planFor(key) {
   ];
   const result = await request('dietitian','','POST',{ client:users[key].id,title:'Timezone boundary diet',week:'2026-12-17',weekEnd:'2026-12-25',meals });
   assert.equal(result.status,201,JSON.stringify(result.data));
-  const published = await request('dietitian',`/${result.data._id}`,'PATCH',{published:true});
-  assert.equal(published.status,200,JSON.stringify(published.data));
+  // This suite tests existing meals across a passed-day boundary. Seed the legacy
+  // live state directly; newly publishing this historical start is now forbidden.
+  await pool.query('UPDATE plans SET published=1 WHERE id=?', [result.data._id]);
   return result.data._id;
 }
 before(async()=>{

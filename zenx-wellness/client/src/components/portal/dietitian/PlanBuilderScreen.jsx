@@ -42,6 +42,9 @@ import { plannerCollisionDetection as collisionDetection } from '@/lib/plannerCo
 import { useMealSwapReview } from '@/hooks/useMealSwapReview';
 import { MealSwapReviewDialog } from './MealSwapReviewDialog';
 import { plannerReturnHref } from '@/lib/clientPlanOverview';
+import { usePlanPublicationDate } from '@/hooks/usePlanPublicationDate';
+import { PlanPublicationDateNotice } from './PlanPublicationDateNotice';
+import { newDietStartDate } from '@/lib/planPublicationDate';
 
 const SAVE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: "Couldn't save" };
 
@@ -163,6 +166,8 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
   const clients = clientsQuery.data ?? [];
   const recipes = recipesQuery.data ?? [];
   const selectedClient = clients.find((c) => c._id === clientId);
+  const publicationDate = usePlanPublicationDate({ client: selectedClient, week, weekEnd,
+    existing: visiblePlan?._id === planId ? visiblePlan : null });
   const swapReview = useMealSwapReview({ clientName: selectedClient?.name, selectionKey: selectionRef.current });
   const openSwapReview = swapReview.open;
   const editorBusy = deletePlan.isPending || Boolean(notifyingId) || swapReview.busy || (isEditingPublished && saveState === 'saving');
@@ -270,6 +275,10 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
   // overlapping request that could land at the DB out of order and silently overwrite the newer edit.
   async function save(extra = {}) {
     if ((extra.published || extra.notifySwaps) && !canPublish) return false;
+    if (extra.published || extra.notifySwaps) {
+      const dateStatus = publicationDate.check({ week: weekRef.current, weekEnd: weekEndRef.current });
+      if (dateStatus.blocked) { toast.error(dateStatus.reason); return false; }
+    }
     if (deletingRef.current || !canManagePlan || !selectionReady || (publishedReadOnly && !extra.notifySwaps)) return false;
     if (!planIdRef.current && mealsRef.current.length === 0 && extra.published !== true) {
       lastSavedRef.current = { title: titleRef.current, meals: mealsRef.current, weekEnd: weekEndRef.current };
@@ -710,11 +719,15 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
           </Button>}
           <DownloadPlanPdfButton planId={planId} />
           {!isPublished && ownsPlan && canPublish && !hasPermission(user, 'diet_plans.edit') && planId && <Button
-            disabled={updatePlan.isPending}
-            onClick={() => updatePlan.mutate({ planId, published: true }, {
+            disabled={updatePlan.isPending || publicationDate.blocked}
+            onClick={() => {
+              const dateStatus = publicationDate.check();
+              if (dateStatus.blocked) { toast.error(dateStatus.reason); return; }
+              updatePlan.mutate({ planId, published: true }, {
               onSuccess: () => { toast.success('Weekly plan published.'); returnToSourcePlans(); },
               onError: (error) => toast.error(error.response?.data?.error || 'Could not publish this plan.'),
-            })}
+              });
+            }}
           >Publish existing draft</Button>}
           {canDeleteSelectedPlan && (
             <Button type="button" variant="outline" size="sm" disabled={saveState === 'saving' || editorBusy}
@@ -747,6 +760,8 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
                   toast.error('Select both the start and end dates first.');
                   return;
                 }
+                const dateStatus = publicationDate.check();
+                if (dateStatus.blocked) { toast.error(dateStatus.reason); return; }
                 if (meals.length === 0) {
                   toast.error('Add at least one meal first.');
                   return;
@@ -761,7 +776,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
                 }
                 setPublishOpen(true);
               }}
-              disabled={!canManagePlan || !selectionReady || meals.length === 0 || needsDietitianChoice || editorBusy}
+              disabled={!canManagePlan || !selectionReady || meals.length === 0 || needsDietitianChoice || editorBusy || publicationDate.blocked}
               className="rounded-full bg-coral text-white hover:bg-coral/90"
             >
               Review &amp; publish meals
@@ -805,10 +820,11 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
                     onValueChange={(nextClientId) => {
                       clearLinkedSelection();
                       setClientId(nextClientId);
-                      setWeek(defaultWeekStart());
-                      weekRef.current = defaultWeekStart();
-                      setWeekEnd(endOfWeek(defaultWeekStart()));
-                      weekEndRef.current = endOfWeek(defaultWeekStart());
+                      const start = newDietStartDate(clients.find((client) => client._id === nextClientId));
+                      setWeek(start);
+                      weekRef.current = start;
+                      setWeekEnd(endOfWeek(start));
+                      weekEndRef.current = endOfWeek(start);
                       setSelectedDay('');
                     }}
                   >
@@ -901,6 +917,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
               </div>
 
             </section>
+            {!clientPlansQuery.isLoading && <PlanPublicationDateNotice status={publicationDate} />}
             {clientPlansQuery.isError && <div role="alert" className="rounded-xl border border-line bg-card p-4 text-sm">Could not load this client's plans. <Button variant="outline" size="sm" onClick={() => clientPlansQuery.refetch()}>Try again</Button></div>}
             {missingLinkedPlan && !clientPlansQuery.isError && <p role="alert" className="rounded-xl border border-line bg-card p-4 text-sm">This plan is no longer available. Choose a client and new dates to continue.</p>}
             <WellnessPlanner client={clientId} dates={planDates} week={week} meals={meals} recipes={recipes} activeDay={activeDay}
@@ -942,6 +959,7 @@ export function PlanBuilderScreen({ embedded = false, onOpenSaved, onPublishedEd
         open={publishOpen}
         onOpenChange={setPublishOpen}
         pending={saveState === 'saving'}
+        publicationDate={publicationDate}
         onChoose={async (reusable) => {
           const saved = await save({ published: true, reusable });
           if (!saved) return;

@@ -8,12 +8,13 @@ import { SavedDietFields } from './SavedDietFields';
 import { SavedDietConflict } from './SavedDietConflict';
 import { SavedDietAssigned } from './SavedDietAssigned';
 import { SavedActivityConflictNotice } from './SavedActivityConflictNotice';
+import { PlanPublicationDateNotice } from './PlanPublicationDateNotice';
 
 export function SavedDietEditor({ template, clientId, mode, clients, initialStartDate, backLabel = 'Back to saved plans', onClose, onSaved, onPublished, onDirtyChange, onBusyChange }) {
   const editor = useSavedDietEditor({ template, clientId, mode, clients, initialStartDate, onSaved, onPublished, onDirtyChange });
   const isTemplate = mode === 'template';
   useEffect(() => { onBusyChange?.(editor.busy); }, [editor.busy, onBusyChange]);
-  const publishBlocked = editor.assignmentComplete || !editor.canPublish || editor.activityPublishBlocked || editor.clientPlansQuery.isLoading || editor.clientPlansQuery.isFetching || editor.clientPlansQuery.isError || editor.conflicts.length > 1 || (editor.conflict && !editor.replaceConfirmed);
+  const publishBlocked = editor.assignmentComplete || !editor.canPublish || editor.activityPublishBlocked || editor.publicationDate.blocked || editor.clientPlansQuery.isLoading || editor.clientPlansQuery.isFetching || editor.clientPlansQuery.isError || editor.conflicts.length > 1 || (editor.conflict && !editor.replaceConfirmed);
   const blocked = editor.busy || !editor.canEdit || editor.outsideMeals.length > 0 || editor.outsideActivities.length > 0 || (!isTemplate && publishBlocked);
   const submit = isTemplate ? editor.saveTemplate : editor.publishDiet;
   const actionLabel = editor.busy ? (isTemplate ? 'Saving…' : 'Publishing…') : isTemplate ? 'Save weekly plan' : editor.assignmentComplete ? 'Assigned' : 'Publish diet';
@@ -24,6 +25,7 @@ export function SavedDietEditor({ template, clientId, mode, clients, initialStar
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={editor.busy} onClick={onClose}><ArrowLeft className="size-4" />{backLabel}</Button><Button type="button" size="sm" disabled={blocked} onClick={submit}><ActionIcon className="size-4" />{actionLabel}</Button></div>
     </header>
     <Form {...editor.form}><form onSubmit={submit} noValidate><SavedDietFields editor={editor} isTemplate={isTemplate} /></form></Form>
+    {!isTemplate && !editor.clientPlansQuery.isLoading && <PlanPublicationDateNotice status={editor.publicationDate} />}
     {!isTemplate && (editor.assignmentComplete ? <SavedDietAssigned editor={editor} clientId={clientId} /> : <SavedDietConflict editor={editor} />)}
     {!isTemplate && <SavedActivityConflictNotice conflict={editor.activityConflict} disabled={editor.busy || !editor.canEditActivities} onKeepExisting={editor.keepExistingActivity} />}
     {editor.outsideMeals.length > 0 && <p role="alert" className="rounded-xl border border-line bg-card p-4 text-sm text-destructive">{editor.outsideMeals.length} meals fall after the selected duration. Increase the number of days, or remove those meals before shortening this plan.</p>}

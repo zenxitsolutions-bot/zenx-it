@@ -13,6 +13,8 @@ import { createReport, addReportFeedback } from './models/Report.js';
 import { hashPassword } from './utils/password.js';
 import { env } from './config/env.js';
 import { assertDemoSeedAllowed } from './config/security.js';
+import { effectiveTimezone, formatInZone } from './services/timezoneService.js';
+import { addCalendarDays } from './utils/calendarDate.js';
 
 assertDemoSeedAllowed();
 
@@ -79,22 +81,6 @@ const SEED_RECIPES = [
   },
 ];
 
-// UTC-based deliberately — see the matching fix + comment in
-// client/src/lib/planBuilder.js and server/src/controllers/insights.controller.js. A local-time
-// version here silently stored the seeded Plan's `week` shifted by a day in timezones ahead of
-// UTC, which the plan builder (querying by exact `week` match) would then never find.
-function startOfWeek(date) {
-  const d = new Date(date);
-  const day = d.getUTCDay();
-  const diff = d.getUTCDate() - day + (day === 0 ? -6 : 1);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff)).toISOString().slice(0, 10);
-}
-
-function endOfWeek(weekStart) {
-  const [year, month, day] = weekStart.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 6)).toISOString().slice(0, 10);
-}
-
 async function seedHealthyIndianCatalog(dietitian) {
   const { created, updated } = await syncCatalogRecipes(HEALTHY_INDIAN_RECIPES, dietitian.id);
   await markRecipesSharedByTitles(HEALTHY_INDIAN_RECIPES.map((recipe) => recipe.title));
@@ -144,13 +130,14 @@ async function seedDemoData(dietitian, client) {
     { day, time: '7:30 PM', mealType: 'Dinner', recipe: i % 3 === 0 ? snack.id : dinner.id },
   ]);
 
-  const week = startOfWeek(new Date());
+  // New demo publication follows the same client-local start rule as the API.
+  const week = formatInZone(new Date(), effectiveTimezone(client), 'yyyy-MM-dd');
   await createPlan({
     client: client.id,
     dietitian: dietitian.id,
     title: "Cleo's weekly nourish plan",
     week,
-    weekEnd: endOfWeek(week),
+    weekEnd: addCalendarDays(week, 6),
     meals,
     published: true,
   });

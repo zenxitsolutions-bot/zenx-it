@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCalendarDays } from '@/lib/calendarDate';
-import { defaultWeekStart } from '@/lib/planBuilder';
 import { copySavedDiet, dietOutsideRange, overlappingDiets, rebaseSavedDiet, savedDietDays, savedDietIsAssigned } from '@/lib/savedDiet';
 import { savedDietEditorSchema } from '@/lib/savedDietValidation';
 import { acknowledgeMealStates } from '@/lib/planSaveState';
@@ -13,6 +12,8 @@ import { useClientPlans } from './usePlans';
 import { useDietitians } from './useClients';
 import { useRecipes } from './useRecipes';
 import { useSavedDietActions } from './useSavedDietActions';
+import { usePlanPublicationDate } from './usePlanPublicationDate';
+import { newDietStartDate } from '../lib/planPublicationDate.js';
 
 export function useSavedDietEditor({ template, clientId, mode, clients, initialStartDate, onSaved, onPublished, onDirtyChange }) {
   const { user } = useAuth();
@@ -20,7 +21,7 @@ export function useSavedDietEditor({ template, clientId, mode, clients, initialS
   const client = clients.find((item) => item._id === clientId);
   const assignedDietitian = client?.assignedDietitian?._id ?? client?.assignedDietitian ?? '';
   const parsedInitialStart = savedDietEditorSchema.shape.start.safeParse(initialStartDate);
-  const initialWeek = mode === 'template' ? template.week : parsedInitialStart.success ? parsedInitialStart.data : defaultWeekStart();
+  const initialWeek = mode === 'template' ? template.week : newDietStartDate(client, parsedInitialStart.success ? parsedInitialStart.data : undefined);
   const [week, setWeek] = useState(initialWeek);
   const [meals, setMeals] = useState(() => copySavedDiet(template, initialWeek));
   const [mealDirty, setMealDirty] = useState(false);
@@ -40,6 +41,7 @@ export function useSavedDietEditor({ template, clientId, mode, clients, initialS
   const clientPlansQuery = useClientPlans(mode === 'assign' ? clientId : null);
   const conflicts = overlappingDiets(clientPlansQuery.data ?? [], week, weekEnd);
   const conflict = conflicts.length === 1 ? conflicts[0] : null;
+  const publicationDate = usePlanPublicationDate({ client, week, weekEnd, existing: conflict });
   const conflictRevision = JSON.stringify(conflicts.map((plan) => [plan._id, plan.updatedAt,
     (plan.meals ?? []).map(({day,time,completed,swapRequested}) => [day,time,!!completed,!!swapRequested]) ]));
   useEffect(() => { setReplaceConfirmed(false); }, [clientId, week, weekEnd, conflictRevision]);
@@ -99,11 +101,11 @@ export function useSavedDietEditor({ template, clientId, mode, clients, initialS
   const actions = useSavedDietActions({ user, mode, clientId, templateRef, form, meals, activities, week,
     weekEnd, outsideMeals, outsideActivities, canEditActivities, activityPublishBlocked, clientPlansQuery, conflict, conflicts, replaceConfirmed,
     setReplaceConfirmed, canEdit, canPublish, assignmentComplete, dietitiansQuery, acknowledge, setPublishedPlan, changeActivities,
-    onSaved, onPublished });
+    onSaved, onPublished, publicationDate });
   return { form, meals, changeMeals, activities, changeActivities, canEditActivities, activityPublishBlocked,
     changeStartDate, week, weekEnd, days, outsideMeals, outsideActivities, isDirty, assignmentComplete,
     recipesQuery, dietitiansQuery, clientPlansQuery, conflicts, conflict, replaceConfirmed,
     setReplaceConfirmed, canEdit, canPublish, isAdmin, client,
     needsDietitian: isAdmin && mode === 'assign' && !conflict,
-    publishedPlan, ...actions };
+    publishedPlan, publicationDate, ...actions };
 }

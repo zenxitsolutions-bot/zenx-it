@@ -10,6 +10,7 @@ import { reconcilePlanMealState, storedPlanMeal } from '../lib/planMealState.js'
 import { templateTimeMinutes } from '../lib/planTemplate.js';
 import { loadMealRecipeCatalog } from './PlanMealState.js';
 import { snapshotReusablePlan } from './PlanTemplate.js';
+import { assertPlanPublicationDate, requiresPublicationDateCheck } from '../services/planPublicationPolicy.js';
 
 const PLAN_COLUMNS = {
   title: 'title',
@@ -25,6 +26,13 @@ const PLAN_COLUMNS = {
 // can shift (Thursday 3 Sep → another weekday). Same reason Progress.js formats dates in SQL.
 const PLAN_DATE_COLUMNS = `DATE_FORMAT(p.week, '%Y-%m-%d') AS week, DATE_FORMAT(p.week_end, '%Y-%m-%d') AS week_end`;
 const PLAN_SELECT = `SELECT p.id, p.client_id, p.dietitian_id, p.title, ${PLAN_DATE_COLUMNS}, p.published, p.reusable, p.created_at, p.updated_at FROM plans p`;
+
+async function assertClientPublicationDate(conn, next, previous) {
+  if (!requiresPublicationDateCheck(previous, next)) return;
+  const [[client]] = await conn.query('SELECT timezone, detected_timezone AS detectedTimezone FROM users WHERE id=? FOR UPDATE', [next.client]);
+  if (!client) throw ApiError.notFound('Client not found');
+  assertPlanPublicationDate({ previous, next, client });
+}
 
 function mapPlan(row) {
   return {
@@ -205,6 +213,7 @@ export async function insertMeals(conn, planId, meals) {
 export async function createPlan({ client, dietitian, title, week, weekEnd, meals = [], published, reusable }) {
   const id = newId();
   await withTransaction(async (conn) => {
+    await assertClientPublicationDate(conn, { client, week, weekEnd, published: Boolean(published) });
     await conn.query(
       'INSERT INTO plans (id, client_id, dietitian_id, title, week, week_end, published, reusable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [id, client, dietitian, title ?? 'Weekly nourish plan', week, weekEnd, published ?? false, reusable ?? false]
@@ -221,31 +230,31 @@ export async function updatePlanById(id, patch, { allowPublished = true, returnC
   let resolutions = [];
   let notificationPlan;
   await withTransaction(async (conn) => {
-    let currentPlan = existing;
+    // Read publication state and dates under the write lock. A stale controller
+    // read cannot exempt a newly published draft or changed-date assignment.
+    await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [existing.client]);
+    const [[currentPlan]] = await conn.query(`SELECT client_id,published,updated_at,DATE_FORMAT(week,'%Y-%m-%d') AS week,
+      DATE_FORMAT(week_end,'%Y-%m-%d') AS week_end FROM plans WHERE id=? FOR UPDATE`, [id]);
+    if (!currentPlan) throw ApiError.notFound('Plan not found');
+    if (expectedRevision && new Date(currentPlan.updated_at).getTime() !== new Date(expectedRevision).getTime()) {
+      throw ApiError.conflict('This client meal changed while you were reviewing it. Reload the request before choosing a replacement.');
+    }
+    if (!allowPublished && (currentPlan.published || patch.published === true)) {
+      throw ApiError.forbidden('Publishing permission is required to change a published plan');
+    }
+    await assertClientPublicationDate(conn, {
+      client: patch.client ?? currentPlan.client_id, week: patch.week ?? currentPlan.week,
+      weekEnd: patch.weekEnd ?? currentPlan.week_end, published: patch.published ?? Boolean(currentPlan.published),
+    }, { client: currentPlan.client_id, week: currentPlan.week, weekEnd: currentPlan.week_end, published: Boolean(currentPlan.published) });
     let reconcileMeals = patch.meals !== undefined;
     if (patch.meals !== undefined || patch.client !== undefined || patch.week !== undefined || patch.weekEnd !== undefined) {
-      await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [existing.client]);
-      const [[current]] = await conn.query(`SELECT client_id,published,updated_at,DATE_FORMAT(week,'%Y-%m-%d') AS week,
-        DATE_FORMAT(week_end,'%Y-%m-%d') AS week_end FROM plans WHERE id=? FOR UPDATE`, [id]);
-      if (!current) throw ApiError.notFound('Plan not found');
-      if (expectedRevision && new Date(current.updated_at).getTime() !== new Date(expectedRevision).getTime()) {
-        throw ApiError.conflict('This client meal changed while you were reviewing it. Reload the request before choosing a replacement.');
-      }
-      currentPlan = current;
-      const changingDatesOrClient = (patch.client !== undefined && patch.client !== current.client_id)
-        || (patch.week !== undefined && patch.week !== current.week) || (patch.weekEnd !== undefined && patch.weekEnd !== current.week_end);
+      const changingDatesOrClient = (patch.client !== undefined && patch.client !== currentPlan.client_id)
+        || (patch.week !== undefined && patch.week !== currentPlan.week) || (patch.weekEnd !== undefined && patch.weekEnd !== currentPlan.week_end);
       reconcileMeals ||= changingDatesOrClient;
       if (changingDatesOrClient) {
         const [[linked]] = await conn.query('SELECT id FROM wellness_activity_assignments WHERE plan_id=? LIMIT 1 FOR UPDATE', [id]);
         if (linked) throw ApiError.conflict('Use the saved-plan calendar to change the client or dates of a plan containing activities, then publish meals and activities together.');
       }
-    }
-    if (!allowPublished) {
-      // Serialize with publishing: a draft read before the request is not permission to
-      // overwrite a plan another staff member has just made visible to the client.
-      const [rows] = await conn.query('SELECT published FROM plans WHERE id = ? FOR UPDATE', [id]);
-      if (!rows.length) throw ApiError.notFound('Plan not found');
-      if (rows[0].published || patch.published === true) throw ApiError.forbidden('Publishing permission is required to change a published plan');
     }
     if (patch.expectedMealState !== undefined) {
       // Lock the existing meal rows before checking the edit-entry snapshot. A client action

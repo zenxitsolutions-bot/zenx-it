@@ -8,12 +8,13 @@ import { parseRecipeOverride } from '../lib/planMealRecipe.js';
 import { replaceTemplateActivities, linkedTemplateActivities } from './PlanTemplateActivity.js';
 import { reconcilePlanMealState, storedPlanMeal } from '../lib/planMealState.js';
 import { loadMealRecipeCatalog } from './PlanMealState.js';
+import { assertPlanPublicationDate } from '../services/planPublicationPolicy.js';
 
 // One transaction performs overlap revalidation, plan writes and meal replacement. Client and
 // plan-row locks serialize two concurrent publishers; no draft or live plan is written on preview.
 export async function assignTemplatePlan(user, data) {
   const result = await withTransaction(async (conn) => {
-    const [[client]] = await conn.query('SELECT id,role,company_id,assigned_dietitian_id FROM users WHERE id=? FOR UPDATE', [data.client]);
+    const [[client]] = await conn.query('SELECT id,role,company_id,assigned_dietitian_id,timezone,detected_timezone AS detectedTimezone FROM users WHERE id=? FOR UPDATE', [data.client]);
     if (!client || client.role !== 'client' || client.company_id !== user.companyId
       || (user.role === 'dietitian' && client.assigned_dietitian_id !== user.id)) throw ApiError.forbidden();
     const [existing] = await conn.query(`SELECT p.*,author.company_id AS author_company,
@@ -25,6 +26,10 @@ export async function assignTemplatePlan(user, data) {
     if ((prior?.id ?? null) !== data.expectedPlanId) throw ApiError.conflict('The client’s plan changed. Reload their plan before publishing.');
     if (prior && (prior.author_company !== user.companyId || (user.role === 'dietitian' && prior.dietitian_id !== user.id))) throw ApiError.forbidden();
     if (prior && new Date(prior.updated_at).getTime() !== Date.parse(data.expectedUpdatedAt)) throw ApiError.conflict('The client’s plan changed. Reload it before publishing.');
+    assertPlanPublicationDate({ client,
+      previous: prior ? { client: prior.client_id, week: prior.week_ymd, weekEnd: prior.end_ymd, published: Boolean(prior.published) } : undefined,
+      next: { client: data.client, week: data.week, weekEnd: data.weekEnd, published: true },
+    });
     const retainedActivities = data.activities === undefined && prior ? await linkedTemplateActivities(prior.id, user.companyId, conn) : [];
     if (retainedActivities.length && (data.week !== prior.week_ymd || data.weekEnd !== prior.end_ymd)) throw ApiError.badRequest('Include the activities when changing the dates of an assigned activity plan.');
     if (!data.meals.length && !(data.activities?.length || retainedActivities.length)) throw ApiError.badRequest('Add at least one meal or activity');
