@@ -185,7 +185,7 @@ client account). `PATCH /enquiries/:id`'s payload by `status`:
 
 Each meal slot: `{day, time, mealType, recipe, customTitle, completed, swapRequested, swapResolvedAt, notes}`. `swapResolvedAt` is a server-owned ISO timestamp or null; write payloads cannot set it.
 
-New client swap requests are allowed for today and future calendar days in the client's effective timezone (valid `detectedTimezone`, then saved `timezone`, then UTC). The server's own calendar date does not determine this cutoff. A genuinely past local meal returns 400; cancellation and meal completion keep their existing behavior. Requesting again after a resolved swap clears its resolved timestamp. The status request body is unchanged.
+New client swap requests are allowed only before the meal's scheduled date and time in the client's effective timezone (valid `detectedTimezone`, then saved `timezone`, then UTC). At or after that instant the API returns 400 with `Swap requests are only available before the meal's scheduled time`. The server's own calendar date does not determine this cutoff. Missing/invalid meal times and nonexistent local DST times cannot accept new requests. The client disables each expired meal's swap control automatically, including an existing pending request's cancellation control, while keeping the pending request visible for the dietitian. API cancellation and meal completion keep their existing behavior. Requesting again after a resolved swap clears its resolved timestamp. The status request body is unchanged.
 
 `notes` (added 2026-08-22, spec §6) is optional free text on the meal itself — captured in the plan
 builder, shown on the client profile's Meal plans tab (last 15 days) alongside date/time/recipe.
