@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { STATUS_LABEL, STATUSES } from '@/lib/enquiryStatus';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission, mayChangeEnquiryStatus } from '@/lib/permissions';
+import { EnquiryReferral } from './EnquiryReferral';
 
 // Two ways to move a card between stages: drag it (mouse or dnd-kit's KeyboardSensor), or use
 // the status dropdown directly — a fully independent, non-spatial keyboard/screen-reader path.
@@ -38,6 +39,7 @@ export function EnquiryCard({ enquiry, onStatusChange, onOpenDetail, isPending }
           <GripVertical className="size-4 shrink-0 text-sage-deep" aria-hidden="true" />
         </div>
         <span className="text-xs text-muted-foreground">{enquiry.goal}</span>
+        <EnquiryReferral enquiry={enquiry} />
         {enquiry.preferredSlot && <span className="text-[11px] text-sage-deep">{enquiry.preferredSlot}</span>}
       </button>
 

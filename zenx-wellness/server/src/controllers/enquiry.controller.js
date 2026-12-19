@@ -7,6 +7,7 @@ import {
   findEnquiryById,
   updateEnquiryById,
   deleteEnquiryById,
+  withEnquiryReferrerNames,
 } from '../models/Enquiry.js';
 import { listByEnquiryId, createHistoryEntry } from '../models/EnquiryHistory.js';
 import { findUserByEmail, findUserById, createUser as createUserRecord, updateUser as updateUserRecord } from '../models/User.js';
@@ -154,9 +155,10 @@ export const listEnquiries = asyncHandler(async (req, res) => {
     queryEnquiries(filter, { skip, limit }),
     countEnquiries(filter),
   ]);
+  const attributed = await withEnquiryReferrerNames(enquiries, req.user.companyId);
 
   res.json({
-    enquiries: enquiries.map((e) => toClientShape(e)),
+    enquiries: attributed.map((e) => toClientShape(e)),
     total,
     page,
     pages: Math.max(1, Math.ceil(total / limit)),
@@ -170,10 +172,15 @@ function assertOwnEnquiry(req, enquiry) {
   if (!enquiry || enquiry.companyId !== req.user.companyId) throw ApiError.notFound('Enquiry not found');
 }
 
+async function staffEnquiryShape(enquiry, companyId) {
+  const [attributed] = await withEnquiryReferrerNames([enquiry], companyId);
+  return toClientShape(attributed);
+}
+
 export const getEnquiry = asyncHandler(async (req, res) => {
   const enquiry = await findEnquiryById(req.params.id);
   assertOwnEnquiry(req, enquiry);
-  res.json(toClientShape(enquiry));
+  res.json(await staffEnquiryShape(enquiry, req.user.companyId));
 });
 
 // Every transition appends one enquiry_history row (status + note, immutable) — see
@@ -214,7 +221,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
     });
     await createHistoryEntry({ enquiryId: existing.id, status, note: note ?? null, callId: call.id });
     const enquiry = await updateEnquiryById(req.params.id, { status, note });
-    return res.json(toClientShape(enquiry));
+    return res.json(await staffEnquiryShape(enquiry, req.user.companyId));
   }
 
   if (status === 'converted') {
@@ -289,7 +296,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
 
     if (newUser) await notifyClientAccountCreated(newUser);
 
-    return res.json(toClientShape(enquiry));
+    return res.json(await staffEnquiryShape(enquiry, req.user.companyId));
   }
 
   // Check before the status/history writes, not only before deactivation below.
@@ -309,7 +316,7 @@ export const updateEnquiry = asyncHandler(async (req, res) => {
     }
   }
 
-  res.json(toClientShape(enquiry));
+  res.json(await staffEnquiryShape(enquiry, req.user.companyId));
 });
 
 // Admin-only sub-resource — mirrors report.controller.js's feedback pattern. Returns the full,

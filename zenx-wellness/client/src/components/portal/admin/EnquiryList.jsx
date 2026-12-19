@@ -4,6 +4,7 @@ import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/portal/shared/PaginationControls';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission, mayChangeEnquiryStatus } from '@/lib/permissions';
+import { EnquiryReferral } from './EnquiryReferral';
 
 export function EnquiryList({ enquiries, pendingId, onStatusChange, onOpenDetail }) {
   const { user } = useAuth();
@@ -20,7 +21,7 @@ export function EnquiryList({ enquiries, pendingId, onStatusChange, onOpenDetail
         <tbody>
           {pagination.pageItems.map((enquiry) => (
             <tr key={enquiry._id} className="border-b border-line last:border-0 hover:bg-cream/70">
-              <td className="px-4 py-4 font-medium text-forest"><button type="button" onClick={() => onOpenDetail(enquiry)} className="text-left hover:underline">{enquiry.name}</button></td>
+              <td className="px-4 py-4 font-medium text-forest"><button type="button" onClick={() => onOpenDetail(enquiry)} className="text-left hover:underline">{enquiry.name}</button><EnquiryReferral enquiry={enquiry} className="mt-1.5 max-w-64" /></td>
               <td className="px-4 py-4 text-muted-foreground"><span className="block">{enquiry.email || '—'}</span><span className="block text-xs">{enquiry.phone || '—'}</span></td>
               <td className="max-w-64 px-4 py-4 text-muted-foreground">{enquiry.goal || '—'}</td>
               <td className="px-4 py-4 text-muted-foreground">{enquiry.preferredSlot || '—'}</td>

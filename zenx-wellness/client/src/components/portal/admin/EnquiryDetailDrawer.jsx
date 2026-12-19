@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useEnquiryHistory } from '@/hooks/useEnquiries';
 import { formatDateTime } from '@/lib/format';
 import { STATUS_LABEL, STATUS_CHIP } from '@/lib/enquiryStatus';
+import { EnquiryReferral } from './EnquiryReferral';
 
 // enquiry: null when closed, otherwise the card being inspected.
 export function EnquiryDetailDrawer({ enquiry, onOpenChange }) {
@@ -24,6 +25,7 @@ export function EnquiryDetailDrawer({ enquiry, onOpenChange }) {
             </SheetHeader>
 
             <div className="grid gap-5 px-4 pb-4">
+              <EnquiryReferral enquiry={enquiry} className="rounded-xl border border-line bg-mist p-3 text-sm" />
               <section>
                 <h3 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">History</h3>
                 {isLoading ? (

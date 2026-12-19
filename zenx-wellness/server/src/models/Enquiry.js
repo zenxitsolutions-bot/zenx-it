@@ -62,6 +62,28 @@ export async function countEnquiries(filter = {}) {
   return Number(rows[0].count);
 }
 
+// Staff enquiry attribution is independent of rewards access. Load a whole page at
+// once, and match every tenant boundary even if a legacy referral link is invalid.
+// Keep this opt-in so public enquiry submission and internal locking reads do not
+// expose a referrer's name or acquire unrelated referral/user locks.
+export async function withEnquiryReferrerNames(enquiries, companyId, conn = pool) {
+  if (!companyId) throw new Error('withEnquiryReferrerNames: companyId is required');
+  const ids = enquiries.filter((enquiry) => enquiry.companyId === companyId).map((enquiry) => enquiry.id);
+  const names = new Map();
+  if (ids.length) {
+    const [rows] = await conn.query(
+      `SELECT r.enquiry_id, u.name AS referrer_name
+       FROM client_referrals r
+       JOIN enquiries e ON e.id = r.enquiry_id AND e.company_id = r.company_id
+       JOIN users u ON u.id = r.referrer_id AND u.company_id = r.company_id AND u.role = 'client'
+       WHERE r.company_id = ? AND r.enquiry_id IN (?)`,
+      [companyId, ids]
+    );
+    for (const row of rows) names.set(row.enquiry_id, row.referrer_name);
+  }
+  return enquiries.map((enquiry) => ({ ...enquiry, referrerName: names.get(enquiry.id) ?? null }));
+}
+
 export async function findEnquiryById(id, conn = pool, { forUpdate = false } = {}) {
   const [rows] = await conn.query(`SELECT * FROM enquiries WHERE id = ? LIMIT 1${forUpdate ? ' FOR UPDATE' : ''}`, [id]);
   return mapEnquiry(rows[0]);
