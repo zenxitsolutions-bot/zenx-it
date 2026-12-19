@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { UserDirectoryCard } from './UserDirectoryCard';
-import { Search, X, UserPlus, Users } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { UserDirectoryToolbar } from './UserDirectoryToolbar';
+import { UserPlus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
@@ -17,17 +17,10 @@ import { PaginationControls } from '@/components/portal/shared/PaginationControl
 import { hasPermission, creatableRoles, canResetAccount } from '@/lib/permissions';
 import { ClientContactEditDialog } from '@/components/portal/dietitian/ClientContactEditDialog';
 
-const ROLE_TABS = [
-  { value: 'all', label: 'All' },
-  { value: 'client', label: 'Clients' },
-  { value: 'dietitian', label: 'Dietitians' },
-  { value: 'admin', label: 'Admins' },
-];
-
-
 export function UsersScreen() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [view, setView] = useState('list');
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [resetting, setResetting] = useState(null);
@@ -77,24 +70,7 @@ export function UsersScreen() {
         </Button>}
       </div>
 
-      <div className="directory-toolbar">
-        <div className="directory-role-filters" role="group" aria-label="Account type">
-          {ROLE_TABS.filter((tab) => maySeeStaff || tab.value === 'client').map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setRoleFilter(tab.value)}
-              aria-pressed={!maySeeStaff || roleFilter === tab.value}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                roleFilter === tab.value ? 'bg-white text-forest shadow-soft' : 'text-forest/70 hover:text-forest'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className="directory-search"><Search size={18} aria-hidden="true" /><Input aria-label="Search users" placeholder="Search by name..." value={search} onChange={(e) => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X size={16} aria-hidden="true" /></button>}</div>
-      </div>
+      <UserDirectoryToolbar maySeeStaff={maySeeStaff} roleFilter={roleFilter} onRoleChange={setRoleFilter} search={search} onSearchChange={setSearch} view={view} onViewChange={setView} />
 
       {isLoading ? (
         <div className="grid gap-2">
@@ -119,7 +95,7 @@ export function UsersScreen() {
           description={data?.length ? 'Try a different search.' : 'Add your first user to get started.'}
         />
       ) : (
-        <section aria-label="Account directory"><div className="directory-results-heading"><h2>{maySeeStaff ? 'Your directory' : 'Your clients'}</h2><span>{visible.length} {visible.length === 1 ? 'account' : 'accounts'}{search ? ' found' : ''}</span></div><div className="user-directory-grid">
+        <section aria-label="Account directory"><div className="directory-results-heading"><h2>{maySeeStaff ? 'Your directory' : 'Your clients'}</h2><span>{visible.length} {visible.length === 1 ? 'account' : 'accounts'}{search ? ' found' : ''}</span></div><div className={view === 'list' ? 'user-directory-list' : 'user-directory-grid'}>
           {pagination.pageItems.map((u) => <UserDirectoryCard key={u._id} user={u} viewer={viewer} maySeeStaff={maySeeStaff} dietitianName={dietitianName(u.assignedDietitian)} onEdit={() => openProfile(u, { edit: true })} onView={() => openProfile(u)} onReset={() => setResetting(u)} />)}
         </div></section>
       )}

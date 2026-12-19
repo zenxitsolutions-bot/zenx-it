@@ -10,7 +10,7 @@ export function PlannerLibraryItem({ item, kind, selected, disabled, onSelect })
   });
   return <div className={`flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2 shadow-sm ${selected ? 'border-brand ring-1 ring-brand/25' : 'border-line'} ${isDragging ? 'opacity-40' : ''}`}>
     <button type="button" disabled={disabled} className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:opacity-50" onClick={onSelect} aria-pressed={selected}>
-      {kind === 'food' ? <RecipeMedia recipe={item} className="size-11 shrink-0 rounded-lg" /> : <ActivityMedia activity={item} className="size-11 shrink-0 rounded-lg [&>figcaption]:hidden" />}
+      {kind === 'food' ? <RecipeMedia recipe={item} className="size-11 shrink-0 rounded-lg xl:size-14" /> : <ActivityMedia activity={item} className="size-11 shrink-0 rounded-lg xl:size-14 [&>figcaption]:hidden" />}
       <span className="min-w-0"><strong title={item.title ?? item.name} className="line-clamp-2 text-xs text-forest">{item.title ?? item.name}</strong><span className="mt-1 block text-[10px] text-muted-foreground">{kind === 'food' ? `${item.mealType}${item.kcal ? ` · ${item.kcal} kcal` : ''}` : `${item.category} · ${item.target} ${item.targetType}`}</span></span>
       <Plus className="ml-auto size-3.5 shrink-0 text-brand" aria-hidden="true" />
     </button>
