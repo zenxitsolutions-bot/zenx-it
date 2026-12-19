@@ -145,6 +145,8 @@ The client-creation and enquiry-conversion forms copy membership defaults on sel
 | PATCH | `/enquiries/:id` | admin | Body shape depends on `status` (a zod discriminated union — see below) → `{enquiry}`. Every transition appends one `enquiry_history` row; nothing is ever overwritten except the enquiry's own single `note` column, which always reflects the *latest* note |
 | DELETE | `/enquiries/:id` | admin | → `204` |
 
+Authorised staff list, detail and update responses include `referrerName: string | null`, taken from the enquiry's recorded referral in the same company. The name appears as “Referred by …” in the enquiry list, grid and detail drawer; enquiries without a valid referral have no attribution label. This uses the existing enquiry access checks and does not require rewards-management access. No referrer contact or reward details are included, and public enquiry submission responses do not expose the name.
+
 **Rewritten 2026-08-23 (`docs/specs/2026-round2-fixes.md` item 1) — account creation moved from
 Follow-up to Converted.** Each `enquiry` has `convertedUserId` (`null` until the lead gets a real
 client account). `PATCH /enquiries/:id`'s payload by `status`:
@@ -184,6 +186,8 @@ client account). `PATCH /enquiries/:id`'s payload by `status`:
 | DELETE | `/plans/:id` | dietitian, admin | → `204` |
 
 Each meal slot: `{day, time, mealType, recipe, customTitle, completed, swapRequested, swapResolvedAt, notes}`. `swapResolvedAt` is a server-owned ISO timestamp or null; write payloads cannot set it.
+
+New diet publication requires `week` to be today or later in the client's effective timezone (valid `detectedTimezone`, then saved `timezone`, then UTC). This applies to `POST /plans` with optional `published: true`, draft publication/re-publication, published client/date changes and saved-plan assignment. The transactional check returns HTTP 400 with `details: { code: 'PLAN_START_IN_PAST', field: 'week', earliestDate, timezone }` before writing or notifying. An already published plan remains editable when its client, start and end dates stay unchanged, preserving ongoing meal and swap updates. Draft storage, reusable-template editing, history and unpublishing remain available. The planner roster includes `timezone` and `detectedTimezone` for client-local defaults and validation; new assignment dates default no earlier than that client's today.
 
 New client swap requests are allowed only before the meal's scheduled date and time in the client's effective timezone (valid `detectedTimezone`, then saved `timezone`, then UTC). At or after that instant the API returns 400 with `Swap requests are only available before the meal's scheduled time`. The server's own calendar date does not determine this cutoff. Missing/invalid meal times and nonexistent local DST times cannot accept new requests. The client disables each expired meal's swap control automatically, including an existing pending request's cancellation control, while keeping the pending request visible for the dietitian. API cancellation and meal completion keep their existing behavior. Requesting again after a resolved swap clears its resolved timestamp. The status request body is unchanged.
 
