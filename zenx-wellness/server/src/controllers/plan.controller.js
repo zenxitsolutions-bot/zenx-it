@@ -23,7 +23,7 @@ import {
 } from '../services/planNotifications.js';
 import { markNotificationsReadByType } from '../models/Notification.js';
 import { planPdfFileName, renderPlanPdf } from '../services/planPdf.js';
-import { dateForWeekdaySlot, todayCalendarDate } from '../utils/calendarDate.js';
+import { canRequestMealSwap } from '../services/mealSwapPolicy.js';
 import { redactContactDetails } from '../utils/contactPrivacy.js';
 import { clientPlanOverview } from '../models/ClientPlanOverview.js';
 import { snapshotReusablePlan } from '../models/PlanTemplate.js';
@@ -192,8 +192,7 @@ export const updateMealStatus = asyncHandler(async (req, res) => {
   if (!meal) throw ApiError.notFound('Meal not found');
 
   const turningSwapOn = req.body.swapRequested === true && !meal.swapRequested;
-  const mealDate = dateForWeekdaySlot(existing.week, meal.day);
-  if (turningSwapOn && mealDate && mealDate < todayCalendarDate()) {
+  if (turningSwapOn && !canRequestMealSwap({ week: existing.week, day: meal.day, user: req.user })) {
     throw ApiError.badRequest('Swap requests are only available for today and upcoming meals');
   }
 

@@ -2,12 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DietitianScheduler } from '../dietitian/DietitianScheduler';
-import { PhoneOff } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
-import { CallTabs } from '@/components/portal/shared/CallTabs';
 import { CallListFilters } from '@/components/portal/shared/CallListFilters';
-import { DietitianCallCard } from '@/components/portal/dietitian/DietitianCallCard';
 import { useAuth } from '@/hooks/useAuth';
 import { useCalls } from '@/hooks/useCalls';
 import { useDietitians } from '@/hooks/useClients';
@@ -15,20 +12,15 @@ import { useUsers } from '@/hooks/useUsers';
 import { filterCalls, groupCallsByTab } from '@/lib/clientPortal';
 import { cn } from '@/lib/utils';
 import { AdminCallRescheduleDialog } from './AdminCallRescheduleDialog';
+import { DietitianCallFormDialog } from '../dietitian/DietitianCallFormDialog';
 import { hasPermission } from '@/lib/permissions';
+import { AdminCallList } from './AdminCallList';
 
 const FILTERS = [
   { id: 'enquiry', label: 'Enquiry leads' },
   { id: 'client', label: 'Client check-ins' },
   { id: 'all', label: 'All calls' },
 ];
-
-const EMPTY = {
-  all: { title: 'No calls yet', description: 'Follow-up calls booked from the enquiry pipeline will show up here.' },
-  upcoming: { title: 'No upcoming calls', description: 'Move a lead to Follow-up on the enquiry pipeline to book a call.' },
-  finished: { title: 'No finished calls', description: 'Completed and past calls will collect here.' },
-  cancelled: { title: 'No cancelled calls', description: 'Nothing has been called off.' },
-};
 
 function matchesKind(call, kind) {
   if (kind === 'enquiry') return Boolean(call.enquiry);
@@ -60,6 +52,7 @@ export function AdminCallsScreen() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [rescheduleCall, setRescheduleCall] = useState(null);
+  const [booking, setBooking] = useState(null);
 
   const assignees = useMemo(() => mergePeople(dietitians, admins), [dietitians, admins]);
   const scoped = useMemo(() => {
@@ -102,7 +95,10 @@ export function AdminCallsScreen() {
         ))}
       </div>
 
-      <div className="mb-4 flex w-fit gap-1 rounded-lg border border-line bg-card p-1" role="group" aria-label="Calls view">{['calendar', 'list'].map((value) => <Button key={value} variant={view === value ? 'default' : 'ghost'} aria-pressed={view === value} onClick={() => setView(value)} className="capitalize">{value}</Button>)}</div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-fit gap-1 rounded-lg border border-line bg-card p-1" role="group" aria-label="Calls view">{['calendar', 'list'].map((value) => <Button key={value} variant={view === value ? 'default' : 'ghost'} aria-pressed={view === value} onClick={() => setView(value)} className="capitalize">{value}</Button>)}</div>
+        {canManage && <Button onClick={() => setBooking({})}>+ Schedule a client call</Button>}
+      </div>
       <CallListFilters
         personLabel="Assigned to"
         allLabel="Everyone"
@@ -137,36 +133,9 @@ export function AdminCallsScreen() {
         />
       ) : (
         <>
-          {view === 'calendar' ? <DietitianScheduler calls={scoped} showAssignee showAvailability={false} onReschedule={canManage ? setRescheduleCall : undefined} /> : <>
-          <CallTabs value={tab} onChange={setTab} groups={groups} />
-
-          <div className="mt-5 grid gap-3">
-            {calls.length === 0 ? (
-              <EmptyState
-                icon={PhoneOff}
-                title={filtersActive ? 'No calls match these filters' : EMPTY[tab].title}
-                description={
-                  filtersActive
-                    ? 'Try another person or a wider date range.'
-                    : EMPTY[tab].description
-                }
-              />
-            ) : (
-              calls.map((call) => (
-                <DietitianCallCard
-                  key={call._id}
-                  call={call}
-                  showAssignee
-                  onReschedule={
-                    canManage && call.status === 'scheduled' && new Date(call.scheduledAt).getTime() >= Date.now()
-                      ? () => setRescheduleCall(call)
-                      : undefined
-                  }
-                />
-              ))
-            )}
-          </div>
-          </>}
+          {view === 'calendar' ? <DietitianScheduler calls={scoped} showAssignee showAvailability={false} canManage={canManage}
+            onCreate={(scheduledAt) => setBooking({ scheduledAt })} onReschedule={canManage ? setRescheduleCall : undefined} />
+            : <AdminCallList tab={tab} onTabChange={setTab} groups={groups} calls={calls} filtersActive={filtersActive} canManage={canManage} onReschedule={setRescheduleCall} />}
         </>
       )}
 
@@ -175,6 +144,8 @@ export function AdminCallsScreen() {
         onOpenChange={(open) => !open && setRescheduleCall(null)}
         call={rescheduleCall}
       />
+      <DietitianCallFormDialog open={Boolean(booking)} onOpenChange={(open) => !open && setBooking(null)} mode="schedule"
+        initialScheduledAt={booking?.scheduledAt} initialDietitianId={(dietitians ?? []).some((person) => person._id === dietitianId) ? dietitianId : ''} />
     </div>
   );
 }

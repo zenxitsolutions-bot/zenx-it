@@ -40,7 +40,7 @@ export function MealsScreen() {
     updateMeal.mutate(
       { planId: plan._id, mealIndex: plan.meals.indexOf(meal), [field]: next },
       {
-        onError: () => toast.error("That didn't save — please try again."),
+        onError: (error) => toast.error(error.response?.data?.error || "That didn't save — please try again."),
         onSuccess: () => {
           if (field === 'swapRequested' && next) {
             toast.success('Swap requested — your dietitian has been notified.');

@@ -16,7 +16,7 @@ try {
   uri.pathname=`/${database}`;
   const env={...process.env,MYSQL_URL:uri.toString(),NODE_ENV:'test',RUN_INTEGRATION_TESTS:'1',EMAIL_TRANSPORT:'console',LEGACY_COMPANY_ID:''};
   await run(process.execPath,['src/db/migrate.js'],{env,maxBuffer:2e6});
-  const result=await run(process.execPath,['--test','tests/integration/mealPlanner.test.js','tests/integration/dateRangeFilters.test.js','tests/integration/clientPlanOverview.test.js','tests/integration/planTemplates.test.js','tests/integration/planTemplateActivities.test.js','tests/integration/planTemplateMealState.test.js','tests/integration/planSwapIsolation.test.js'],{env,maxBuffer:2e6});
+  const result=await run(process.execPath,['--test','tests/integration/mealPlanner.test.js','tests/integration/dateRangeFilters.test.js','tests/integration/clientPlanOverview.test.js','tests/integration/planTemplates.test.js','tests/integration/planTemplateActivities.test.js','tests/integration/planTemplateMealState.test.js','tests/integration/planSwapIsolation.test.js','tests/integration/mealSwapTimezone.test.js'],{env,maxBuffer:2e6});
   console.log(result.stdout);
 } catch(error) {console.error(error.stdout||error.code||'Planner tests failed');process.exitCode=1;}
 finally {await connection.query(`DROP DATABASE \`${database}\``);await connection.end();}

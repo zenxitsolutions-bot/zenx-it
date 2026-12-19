@@ -121,6 +121,7 @@ export function DietitianCallsTab() {
         mode={dialog?.mode}
         call={dialog?.call}
         initialScheduledAt={dialog?.initialScheduledAt}
+        initialClientId={clientId}
       />
     </div>
   );

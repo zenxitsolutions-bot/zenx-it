@@ -10,6 +10,7 @@ import { DietitianCallCard } from './DietitianCallCard';
 import { CallCard } from '../client/CallCard';
 import './DietitianScheduler.css';
 import { CalendarSlotActions } from './CalendarSlotActions';
+import { SchedulerMonthDay } from './SchedulerMonthDay';
 import { AvailabilityExceptionFormDialog } from './AvailabilityExceptionFormDialog';
 import { useAvailabilityExceptions, useDeleteAvailabilityException } from '@/hooks/useAvailability';
 import { toast } from 'sonner';
@@ -51,7 +52,8 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
   const exceptions = useAvailabilityExceptions(!clientMode && showAvailability);
   const deleteBlock = useDeleteAvailabilityException();
   const blocks = clientMode || !showAvailability ? [] : (exceptions.data ?? []).filter((item) => item.kind === 'closed');
-  const canEdit = canManage;
+  const canEdit = canManage && typeof onCreate === 'function';
+  const canBlock = canManage && !clientMode && showAvailability;
   const openSlot = (day, time = '09:00') => { if (canEdit) setSlot({ day, time }); };
   function blocksForDay(day) {
     const start = fromZonedTime(day+'T00:00:00', timezone).getTime();
@@ -92,7 +94,7 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
   </button>;
 
   return <section className="scheduler" aria-label="Appointment calendar">
-    <PhoneCalendar calls={calls} timezone={timezone} canManage={canManage} onSelect={setSelectedId} onSlot={openSlot} blocks={blocks} onBlock={setSelectedBlock} />
+    <PhoneCalendar calls={calls} timezone={timezone} canManage={canEdit} bookOnDateSelect={!clientMode} onSelect={setSelectedId} onSlot={openSlot} blocks={blocks} onBlock={setSelectedBlock} />
     <div className="hidden min-[650px]:block">
     <div className="scheduler-toolbar">
       <div className="flex items-center gap-1">
@@ -103,18 +105,18 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
       <h2 className="font-semibold text-forest" aria-live="polite">{view === 'month' ? label(anchor, { month: 'long', year: 'numeric' }) : `${label(days[0], { month: 'short', day: 'numeric' })}${view === 'week' ? ` – ${label(days[6], { month: 'short', day: 'numeric' })}` : ''}, ${anchor.slice(0, 4)}`}</h2>
       <div className="flex gap-1">{['day', 'week', 'month'].map((mode) => <Button key={mode} variant={view === mode ? 'default' : 'ghost'} onClick={() => setView(mode)} className="capitalize" aria-pressed={view === mode}>{mode}</Button>)}</div>
     </div>
-    <div className="scheduler-caption"><span>Your local time · {timezone}</span><span>{!canManage ? "Click an appointment to see its details" : clientMode ? "Click a date or time to book; click an appointment to attend, change or cancel" : "Click empty time to book or block; click an appointment to change or cancel"}</span></div>
+    <div className="scheduler-caption"><span>Your local time · {timezone}</span><span>{!canManage ? "Click an appointment to see its details" : clientMode ? "Click a date or time to book; click an appointment to attend, change or cancel" : canBlock ? "Click a date or empty time to book or block; click an appointment to change or cancel" : "Click a date or empty time to book a client call; click an appointment to change or cancel"}</span></div>
     {view === 'month' ? <div className="scheduler-month">
       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <div className="scheduler-day-heading" key={day}>{day}</div>)}
-      {days.map((day) => <div key={day} className={`scheduler-month-day ${day === today ? 'scheduler-today' : ''} ${day.slice(0, 7) !== anchor.slice(0, 7) ? 'scheduler-outside' : ''}`}><button type="button" disabled={!canEdit} className="mb-2 w-full text-left text-sm font-semibold" aria-label={"Calendar actions for "+day} onClick={() => openSlot(day)}>{Number(day.slice(-2))}{canEdit && " +"}</button>{blocksForDay(day).map(({ block }) => blockButton(block))}{byDay(day).map((call) => event(call))}</div>)}
+      {days.map((day) => <SchedulerMonthDay key={day} day={day} today={today} month={anchor.slice(0, 7)} canCreate={canEdit} onCreate={openSlot}>{blocksForDay(day).map(({ block }) => blockButton(block))}{byDay(day).map((call) => event(call))}</SchedulerMonthDay>)}
     </div> : <div className="scheduler-scroll"><div className="scheduler-grid" style={{ gridTemplateColumns: `72px repeat(${days.length}, minmax(125px, 1fr))` }}>
       <div className="scheduler-day-heading">Time</div>
-      {days.map((day) => <div key={day} className={`scheduler-day-heading ${day === today ? 'scheduler-today' : ''}`}>{label(day, { weekday: 'short', month: 'short', day: 'numeric' })}</div>)}
+      {days.map((day) => <button type="button" key={day} disabled={!canEdit} className={`scheduler-day-heading ${day === today ? 'scheduler-today' : ''}`} aria-label={`Calendar actions for ${day}`} onClick={() => openSlot(day)}>{label(day, { weekday: 'short', month: 'short', day: 'numeric' })}</button>)}
       <div className="scheduler-hours">{hours.map((hour) => <div key={hour}>{clock(hour)}</div>)}</div>
       {days.map((day) => <div key={day} className={`scheduler-day ${day === today ? 'scheduler-today' : ''}`} style={{ height: hours.length * 80 }}>
         {canEdit && hours.flatMap((hour) => [0, 30].map((minute) => {
           const time = String(hour).padStart(2, '0')+':'+String(minute).padStart(2, '0');
-          return <button key={time} type="button" className="scheduler-slot" style={{ top: (hour-firstHour)*80+minute*80/60 }} aria-label={'Create appointment or block '+day+' at '+time} onClick={() => openSlot(day, time)} />;
+          return <button key={time} type="button" className="scheduler-slot" style={{ top: (hour-firstHour)*80+minute*80/60 }} aria-label={(canBlock ? 'Create appointment or block ' : 'Book a client call ')+day+' at '+time} onClick={() => openSlot(day, time)} />;
         }))}
         {blocksForDay(day).map(({ block, start: minute, end }) => {
           const top = Math.max(minute, firstHour*60), bottom = Math.min(end, lastHour*60);
@@ -126,7 +128,7 @@ export function DietitianScheduler({ calls: realCalls = [], onReschedule, onCrea
     {visible.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No appointments in this {view}. {canManage ? 'Schedule a call to book a client check-in.' : 'Try another period or adjust your filters.'}</p>}
     </div>
     {exceptions.isError && !clientMode && showAvailability && <p role="alert" className="p-3 text-sm text-destructive">Could not load blocked dates. <button type="button" className="underline" onClick={() => exceptions.refetch()}>Try again</button></p>}
-    <CalendarSlotActions allowBlock={!clientMode} slot={slot} timezone={timezone} onClose={() => setSlot(null)} onCreate={onCreate} onBlock={setBlockRange} />
+    <CalendarSlotActions allowBlock={canBlock} slot={slot} timezone={timezone} onClose={() => setSlot(null)} onCreate={onCreate} onBlock={setBlockRange} />
     <AvailabilityExceptionFormDialog open={Boolean(blockRange)} initialRange={blockRange} onOpenChange={(open) => !open && setBlockRange(null)} />
     <Dialog open={Boolean(selectedBlock)} onOpenChange={(open) => !open && setSelectedBlock(null)}><DialogContent><DialogHeader><DialogTitle>Blocked time</DialogTitle><DialogDescription>{selectedBlock && formatInTimeZone(selectedBlock.startAt, timezone, 'MMM d, h:mm a')+' ? '+formatInTimeZone(selectedBlock.endAt, timezone, 'MMM d, h:mm a')+' ? '+timezone}</DialogDescription></DialogHeader><p>{selectedBlock?.note || 'Not available for booking.'}</p>{canEdit && <Button disabled={deleteBlock.isPending} onClick={() => deleteBlock.mutate(selectedBlock._id, {onSuccess: () => {setSelectedBlock(null); toast.success('Time unblocked.');}, onError: () => toast.error('Could not remove this block.')})}>Unblock this time</Button>}</DialogContent></Dialog>
     <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelectedId(null)}><DialogContent><DialogHeader><DialogTitle>Appointment details</DialogTitle><DialogDescription>Review this consultation and manage its status.</DialogDescription></DialogHeader>{selected && <AppointmentCard call={selected} showAssignee={showAssignee} onReschedule={onReschedule && selected.status === 'scheduled' && new Date(selected.scheduledAt).getTime() >= Date.now() ? () => { onReschedule(selected); setSelectedId(null); } : undefined} />}</DialogContent></Dialog>

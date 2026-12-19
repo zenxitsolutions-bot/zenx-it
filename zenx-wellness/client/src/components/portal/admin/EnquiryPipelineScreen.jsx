@@ -49,7 +49,7 @@ export function EnquiryPipelineScreen() {
   const [pendingTransition, setPendingTransition] = useState(null); // { enquiry, status } | null
   const [detailEnquiry, setDetailEnquiry] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [view, setView] = useState('board');
+  const [view, setView] = useState('list');
   const [search, setSearch] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
 
