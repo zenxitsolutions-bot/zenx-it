@@ -192,8 +192,8 @@ export const updateMealStatus = asyncHandler(async (req, res) => {
   if (!meal) throw ApiError.notFound('Meal not found');
 
   const turningSwapOn = req.body.swapRequested === true && !meal.swapRequested;
-  if (turningSwapOn && !canRequestMealSwap({ week: existing.week, day: meal.day, user: req.user })) {
-    throw ApiError.badRequest('Swap requests are only available for today and upcoming meals');
+  if (turningSwapOn && !canRequestMealSwap({ week: existing.week, day: meal.day, time: meal.time, user: req.user })) {
+    throw ApiError.badRequest('Swap requests are only available before the meal\'s scheduled time');
   }
 
   const plan = await updatePlanMealByIndex(req.params.id, mealIndex, {

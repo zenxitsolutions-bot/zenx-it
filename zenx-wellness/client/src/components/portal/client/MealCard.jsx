@@ -6,7 +6,7 @@ import { RecipeDetails } from './RecipeDetails';
 import { RecipeMedia } from '@/components/portal/dietitian/RecipeMedia';
 import { nutritionSummary } from '@/lib/recipeNutrition';
 
-export function MealCard({ meal, onToggleEaten, onToggleSwap, isPending, canRequestSwap = true }) {
+export function MealCard({ meal, onToggleEaten, onToggleSwap, isPending, canRequestSwap = true, swapUnavailableReason }) {
   const [open, setOpen] = useState(false);
   const recipe = meal.recipe;
   const title = recipe?.title ?? meal.customTitle ?? meal.mealType;
@@ -27,7 +27,7 @@ export function MealCard({ meal, onToggleEaten, onToggleSwap, isPending, canRequ
         {meal.notes && <p className="rounded-xl border-l-2 border-brand/40 bg-sage/20 px-3 py-2 text-sm text-forest">{meal.notes}</p>}
         {!!recipe?.tags?.length && <div className="flex flex-wrap gap-1.5">{recipe.tags.map((tag) => <span key={tag} className="rounded-full bg-sage/40 px-2 py-1 text-[11px] text-brand-strong">{tag}</span>)}</div>}
         {hasDetails && <Button className="w-fit" variant="outline" size="sm" onClick={() => setOpen(true)}><BookOpen className="size-3.5" aria-hidden="true" />View recipe</Button>}
-        <div className="mt-auto space-y-2 border-t border-line pt-4"><Button className="w-full" onClick={onToggleEaten} disabled={isPending} aria-pressed={meal.completed}><Check className="size-4" aria-hidden="true" />{meal.completed ? 'Eaten - Undo' : 'Mark as eaten'}</Button><Button className="w-full" variant="outline" onClick={onToggleSwap} disabled={isPending || !canRequestSwap} aria-pressed={meal.swapRequested}><Repeat className="size-4" aria-hidden="true" />{meal.swapRequested ? 'Cancel swap request' : 'Request a swap'}</Button>{!canRequestSwap && <p className="text-xs text-muted-foreground">Swap requests are available for today and upcoming meals.</p>}</div>
+        <div className="mt-auto space-y-2 border-t border-line pt-4"><Button className="w-full" onClick={onToggleEaten} disabled={isPending} aria-pressed={meal.completed}><Check className="size-4" aria-hidden="true" />{meal.completed ? 'Eaten - Undo' : 'Mark as eaten'}</Button><Button className="w-full" variant="outline" onClick={onToggleSwap} disabled={isPending || !canRequestSwap} aria-pressed={meal.swapRequested}><Repeat className="size-4" aria-hidden="true" />{meal.swapRequested ? 'Cancel swap request' : 'Request a swap'}</Button>{!canRequestSwap && <p className="text-xs text-muted-foreground">{swapUnavailableReason}{meal.swapRequested && ' Your existing request remains with your dietitian.'}</p>}</div>
       </div>
     </article>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{meal.mealType} - {meal.time}</DialogDescription></DialogHeader><RecipeDetails recipe={recipe} notes={meal.notes} servings={meal.servings} /></DialogContent></Dialog>

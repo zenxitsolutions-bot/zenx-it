@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/portal/shared/EmptyState';
 import { useCurrentPlan, useUpdateMealStatus } from '@/hooks/usePlans';
+import { useMealSwapTiming } from '@/hooks/useMealSwapTiming';
 import { getDayKeyForDate, groupMealsByDay } from '@/lib/clientPortal';
 import { formatCalendarDate, planRangeDates, toLocalCalendarDate } from '@/lib/calendarDate';
 import { ClientDailyMeals } from './ClientDailyMeals';
@@ -18,6 +19,7 @@ export function MealsScreen() {
   const [selectedDay, setSelectedDay] = useState('');
   const { plan, isLoading, isError, refetch } = useCurrentPlan();
   const updateMeal = useUpdateMealStatus();
+  const swapAvailability = useMealSwapTiming(plan);
 
   // Sets the default tab once per distinct plan week — never re-runs on a background refetch of
   // the same plan (e.g. after toggling a meal's eaten status), so it doesn't yank the user back to
@@ -32,11 +34,14 @@ export function MealsScreen() {
 
   const mealsByDay = groupMealsByDay(plan);
   const dayMeals = mealsByDay[selectedDay] ?? [];
-  const canRequestSwap = selectedDay >= toLocalCalendarDate();
 
   function toggle(meal, field) {
     if (!plan) return;
     const next = !meal[field];
+    if (field === 'swapRequested' && next && !swapAvailability(meal).allowed) {
+      toast.error(swapAvailability(meal).reason);
+      return;
+    }
     updateMeal.mutate(
       { planId: plan._id, mealIndex: plan.meals.indexOf(meal), [field]: next },
       {
@@ -82,7 +87,7 @@ export function MealsScreen() {
           description="Your dietitian hasn't published a weekly plan for you yet — check back soon."
         />
       ) : (
-        <ClientDailyMeals plan={plan} date={selectedDay || plan.week} meals={dayMeals} onDateChange={setSelectedDay} onToggle={toggle} isPending={updateMeal.isPending} canRequestSwap={canRequestSwap} />
+        <ClientDailyMeals plan={plan} date={selectedDay || plan.week} meals={dayMeals} onDateChange={setSelectedDay} onToggle={toggle} isPending={updateMeal.isPending} swapAvailability={swapAvailability} />
       )}
         </TabsContent>
       </Tabs>

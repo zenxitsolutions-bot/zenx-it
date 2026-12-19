@@ -34,6 +34,10 @@ async function planFor(key) {
     { day:'2026-12-24',time:'1:00 PM',mealType:'Lunch',customTitle:'Next week lunch' },
     { day:'Monday',time:'11:00 AM',mealType:'Snack',customTitle:'First positional day snack' },
     { day:'Tuesday',time:'11:00 AM',mealType:'Snack',customTitle:'Second positional day snack' },
+    { day:'2026-12-19',time:'9:00 AM',mealType:'Breakfast',customTitle:'India upcoming breakfast' },
+    { day:'2026-12-20',time:'8:00 AM',mealType:'Breakfast',customTitle:'Later future breakfast' },
+    { day:'2026-12-18',time:'9:17 PM',mealType:'Snack',customTitle:'Exact cutoff snack' },
+    { day:'2026-12-18',time:'21:18',mealType:'Snack',customTitle:'Next minute snack' },
   ];
   const result = await request('dietitian','','POST',{ client:users[key].id,title:'Timezone boundary diet',week:'2026-12-17',weekEnd:'2026-12-25',meals });
   assert.equal(result.status,201,JSON.stringify(result.data));
@@ -56,7 +60,7 @@ after(async()=>{
   if (originalTimezone === undefined) delete process.env.TZ; else process.env.TZ = originalTimezone;
 });
 
-test('actual swap endpoint uses client civil day across UTC midnight and retains past-day protection',async(t)=>{
+test('actual swap endpoint rejects passed local meal times while retaining future requests and existing pending state',async(t)=>{
   // The production server crossed UTC midnight while this Chicago client was still on Dec 18.
   // Create authentication first using the real clock; mocking Date affects only request policy.
   const plans = {};
@@ -68,18 +72,29 @@ test('actual swap endpoint uses client civil day across UTC midnight and retains
     const result = await request(key,`/${plans[key]}/meals/${index}`,'PATCH',{swapRequested:true});
     assert.equal(result.status,expected,JSON.stringify(result.data));
     if(expected===200) assert.equal(result.data.meals[index].swapRequested,true);
-    else assert.equal(result.data.error,'Swap requests are only available for today and upcoming meals');
+    else assert.equal(result.data.error,"Swap requests are only available before the meal's scheduled time");
   }
   await swap('chicago',0,400);
-  for (const index of [1,2,3,4]) await swap('chicago',index,200);
+  await swap('chicago',1,400); // Today breakfast has passed even though the local date is still Dec 18.
+  for (const index of [2,3,4,8,10]) await swap('chicago',index,200);
   await swap('chicago',5,400); // Legacy Monday slot is Thursday Dec 17 for this midweek start.
-  await swap('chicago',6,200); // Legacy Tuesday slot is Friday Dec 18, still the client's today.
+  await swap('chicago',6,400); // Legacy Tuesday is Friday Dec 18, but its 11 AM slot has passed.
+  await swap('chicago',9,400); // Equal to the scheduled instant is already closed.
   await swap('india',1,400);
-  await swap('india',3,200);
+  await swap('india',3,400); // Dec 19, 8 AM is past in India at the same instant.
+  await swap('india',7,200);
+  await swap('india',8,200);
   await swap('fallback',1,400);
   await swap('fallback',3,200);
-  const completion = await request('chicago',`/${plans.chicago}/meals/0`,'PATCH',{completed:true});
-  assert.equal(completion.status,200);assert.equal(completion.data.meals[0].completed,true);
-  const cancellation = await request('chicago',`/${plans.chicago}/meals/0`,'PATCH',{swapRequested:false});
+  // A request created before its cutoff remains pending afterwards; reads/completion do not erase it.
+  await pool.query('UPDATE plan_meals SET swap_requested=1 WHERE plan_id=? AND idx=6',[plans.chicago]);
+  const pending = await request('chicago',`/${plans.chicago}`);
+  assert.equal(pending.status,200);assert.equal(pending.data.meals[6].swapRequested,true);
+  const completion = await request('chicago',`/${plans.chicago}/meals/6`,'PATCH',{completed:true});
+  assert.equal(completion.status,200);assert.equal(completion.data.meals[6].completed,true);
+  assert.equal(completion.data.meals[6].swapRequested,true);
+  const cancellation = await request('chicago',`/${plans.chicago}/meals/6`,'PATCH',{swapRequested:false});
   assert.equal(cancellation.status,200);
+  assert.equal(cancellation.data.meals[6].swapRequested,false);
+  await swap('chicago',6,400);
 });
