@@ -184,6 +184,9 @@ client account). `PATCH /enquiries/:id`'s payload by `status`:
 | DELETE | `/plans/:id` | dietitian, admin | → `204` |
 
 Each meal slot: `{day, time, mealType, recipe, customTitle, completed, swapRequested, swapResolvedAt, notes}`. `swapResolvedAt` is a server-owned ISO timestamp or null; write payloads cannot set it.
+
+New client swap requests are allowed for today and future calendar days in the client's effective timezone (valid `detectedTimezone`, then saved `timezone`, then UTC). The server's own calendar date does not determine this cutoff. A genuinely past local meal returns 400; cancellation and meal completion keep their existing behavior. Requesting again after a resolved swap clears its resolved timestamp. The status request body is unchanged.
+
 `notes` (added 2026-08-22, spec §6) is optional free text on the meal itself — captured in the plan
 builder, shown on the client profile's Meal plans tab (last 15 days) alongside date/time/recipe.
 
@@ -247,6 +250,8 @@ label — which stays the original fixed 4-value enum; a recipe's category has n
 which slot it can be dropped into.
 
 ## Calls — `call.routes.js`
+
+**Staff calendar booking (2026-12-18):** Admin and dietitian calendars expose booking from a date header, an empty half-hour slot, month-cell space or a mobile date tap, under `calls.manage`. Both use the shared staff booking form. Admin chooses a same-company client and active dietitian (defaulting to the client's assigned dietitian); dietitian selects only assigned clients and the server derives self as host. The clicked instant and date prefill the form. Client/host changes clear stale time selections. These entry points use the existing availability-checked `POST /calls` without `force`; no new API or schema is introduced. Admin's organisation calendar offers booking without dietitian-only block actions.
 
 | Method | Path | Auth | Payload → Response |
 |---|---|---|---|
